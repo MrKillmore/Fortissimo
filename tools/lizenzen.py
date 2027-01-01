@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Erzeugt den Ordner licenses/ aus den Paketen, die API und Oberfläche ausliefern.
+"""Erzeugt die Liste licenses/THIRD-PARTY-NOTICES.md der ausgelieferten Pakete.
 
 Nach jedem Paket-Update: erst `dotnet restore`, dann `python3 tools/lizenzen.py`.
-Die Texte unter licenses/texte/ sind Originale der Herausgeber und bleiben unberührt.
+Die Lizenzdateien der Pakete liegen nicht im Repository: Jedes Image sammelt sie
+beim Bauen selbst ein (tools/lizenzen-sammeln.sh). licenses/texte/ enthält die
+Standardtexte, die viele Pakete nicht selbst mitbringen.
 """
 import glob
 import json
 import os
 import re
-import shutil
 import html
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NUGET = os.path.expanduser('~/.nuget/packages')
 ZIEL = os.path.join(WURZEL, 'licenses')
 PROJEKTE = ['dotnet/src/Fortissimo.Api', 'dotnet/src/Fortissimo.Web']
-BEILAGE = re.compile(r'licen|notice|copying', re.I)
 
 
 def ausgelieferte_pakete():
@@ -43,35 +43,17 @@ def angaben(ordner):
         nuspec = datei.read()
     lizenz = re.search(r'<license type="(\w+)"[^>]*>([^<]+)<', nuspec)
     inhaber = re.search(r'<copyright>([^<]*)<', nuspec) or re.search(r'<authors>([^<]*)<', nuspec)
-    name = 'eigene Lizenz, siehe Paketordner' if lizenz[1] == 'file' else lizenz[2]
+    name = 'eigene Lizenz' if lizenz[1] == 'file' else lizenz[2]
     return name, html.unescape(inhaber[1]).strip() if inhaber else ''
 
 
-def kopiere(quelle, ziel):
-    os.makedirs(os.path.dirname(ziel), exist_ok=True)
-    if os.path.isdir(quelle):
-        shutil.copytree(quelle, ziel, dirs_exist_ok=True)
-    else:
-        shutil.copyfile(quelle, ziel)
-
-
 def main():
-    for unterordner in ('pakete', 'dotnet-runtime'):
-        shutil.rmtree(os.path.join(ZIEL, unterordner), ignore_errors=True)
-
     zeilen = []
     for name, pfad in sorted(ausgelieferte_pakete().items(), key=lambda p: p[0].lower()):
         paket, version = name.split('/')
-        ordner = os.path.join(NUGET, pfad)
-        lizenz, inhaber = angaben(ordner)
-        zeilen.append(f'| {paket} | {version} | {lizenz} | {inhaber} |')
-        for beilage in os.listdir(ordner):
-            if BEILAGE.search(beilage):
-                kopiere(os.path.join(ordner, beilage), os.path.join(ZIEL, 'pakete', paket, beilage))
-
-    laufzeit = sorted(glob.glob(NUGET + '/microsoft.netcore.app.runtime.mono.browser-wasm/10.*'))[-1]
-    for beilage in ('LICENSE.TXT', 'THIRD-PARTY-NOTICES.TXT'):
-        kopiere(os.path.join(laufzeit, beilage), os.path.join(ZIEL, 'dotnet-runtime', beilage))
+        lizenz, inhaber = angaben(os.path.join(NUGET, pfad))
+        seite = f'https://www.nuget.org/packages/{paket}/{version}'
+        zeilen.append(f'| {paket} | {version} | {lizenz} | {inhaber} | [Paket]({seite}) |')
 
     with open(os.path.join(ZIEL, 'THIRD-PARTY-NOTICES.md'), 'w', encoding='utf-8') as datei:
         datei.write(KOPF + '\n'.join(zeilen) + '\n')
@@ -88,10 +70,10 @@ unverändert weiter. Diese Datei wird mit `tools/lizenzen.py` erzeugt.
 - MIT: [texte/MIT.txt](texte/MIT.txt), mit dem je Paket unten genannten Rechteinhaber
 - Apache 2.0: [texte/Apache-2.0.txt](texte/Apache-2.0.txt)
 - PostgreSQL-Lizenz (Npgsql): [texte/PostgreSQL-Npgsql.txt](texte/PostgreSQL-Npgsql.txt)
-- QuestPDF: eigene Lizenz samt Lizenzen der enthaltenen Bibliotheken (u. a. Skia,
-  HarfBuzz, FreeType, libjpeg-turbo) unter [pakete/QuestPDF/](pakete/QuestPDF/)
-- Weitere Hinweise der Herausgeber je Paket unter [pakete/](pakete/)
-- .NET-Laufzeit im Browser: [dotnet-runtime/](dotnet-runtime/)
+- QuestPDF: eigene Lizenz, https://www.questpdf.com/license/community.html
+
+In den Docker-Images liegen zusätzlich die Lizenz- und Hinweisdateien, die die
+Pakete selbst mitbringen (Ordner `licenses/pakete/`).
 
 Dieses Programm verwendet FreeType (© The FreeType Project, www.freetype.org) und
 beruht in Teilen auf der Arbeit der Independent JPEG Group.
@@ -113,8 +95,8 @@ Images an den dort üblichen Stellen.
 
 ## Pakete
 
-| Paket | Version | Lizenz | Rechteinhaber |
-|---|---|---|---|
+| Paket | Version | Lizenz | Rechteinhaber | Link |
+|---|---|---|---|---|
 """
 
 if __name__ == '__main__':

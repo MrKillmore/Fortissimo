@@ -9,6 +9,8 @@ COPY dotnet/src/Fortissimo.Api/Fortissimo.Api.csproj src/Fortissimo.Api/
 RUN dotnet restore src/Fortissimo.Api/Fortissimo.Api.csproj
 COPY dotnet/src src
 RUN dotnet publish src/Fortissimo.Api/Fortissimo.Api.csproj -c Release -o /app --no-restore
+COPY tools/lizenzen-sammeln.sh /tmp/
+RUN sh /tmp/lizenzen-sammeln.sh /lizenzen
 
 # Debian-basiert statt Alpine: ICU und tzdata fuer Europe/Berlin sind enthalten.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
@@ -16,5 +18,6 @@ WORKDIR /app
 COPY --from=build /app .
 COPY VERSION CHANGELOG.md LICENSE LICENSE-EXCEPTION.md ./
 COPY licenses licenses
+COPY --from=build /lizenzen licenses/pakete
 EXPOSE 3001
 ENTRYPOINT ["dotnet", "Fortissimo.Api.dll"]

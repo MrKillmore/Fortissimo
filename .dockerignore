@@ -8,6 +8,7 @@
 !LICENSE
 !LICENSE-EXCEPTION.md
 !licenses/
+!tools/lizenzen-sammeln.sh
 !CHANGELOG.md
 dotnet/**/bin
 dotnet/**/obj
