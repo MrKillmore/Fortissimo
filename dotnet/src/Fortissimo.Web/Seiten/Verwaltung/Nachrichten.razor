@@ -1,0 +1,33 @@
+@page "/nachrichten"
+
+@* Die versendeten Nachrichten. Gegenstueck zu app/(verwaltung)/nachrichten/page.tsx.
+
+   Muster A: Liste, Zeilenklick fuehrt auf die Detailseite. Eine Nachricht laesst sich
+   nicht aendern und nicht einzeln loeschen - es gibt weder PATCH noch DELETE fuer eine
+   einzelne (am 2026-09-12 gegen NachrichtenController.cs geprueft). Die einzige
+   zerstoererische Handlung ist das pauschale Bereinigen. *@
+
+<PageTitle>Kommunikation</PageTitle>
+
+@* "Jetzt bereinigen" steht im Kopf und nicht in der Werkzeugleiste (Wunsch des Nutzers
+   vom 2026-09-16): Es betrifft nicht die angezeigte Liste, sondern den Bestand als Ganzes -
+   und genau das ist die Trennlinie, die `Seitenkopf.Aktionen` von `Tabelle.Werkzeuge`
+   scheidet. Das Protokoll haelt denselben Knopf schon immer dort. *@
+<Seitenkopf Titel="Kommunikation"
+            Untertitel="Nachrichten älter als drei Monate werden nachts automatisch entfernt.">
+    <Aktionen>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@Bereinigen">
+            Jetzt bereinigen
+        </MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    <Tabelle KeinInhaltText="Noch keine Nachrichten versendet." T="NachrichtDto" SpeicherId="nachrichten" DruckTitel="Kommunikation" Items="@nachrichten" Spalten="@Spalten"
+             ZeileGewaehlt="@(n => Navigation.NavigateTo($"/nachrichten/{n.Id}"))">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       Href="/nachrichten/neu">Neue Nachricht</MudButton>
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

@@ -1,0 +1,88 @@
+@page "/statistik/termine"
+
+@* Gegenstueck zu app/(verwaltung)/statistik/termine/page.tsx - die groesste der sieben
+   Statistik-Seiten: vier Kennzahlen, fuenf Diagramme, eine Liste.
+
+   **Keine Eingrenzung nach Zeitraum oder Population** - der Endpunkt ist parameterlos,
+   und die Oberflaeche erfindet dafuer nichts (Entscheidung des Nutzers vom 2026-09-11). *@
+
+<PageTitle>Statistik: Termine</PageTitle>
+
+<StatistikKopf Aktiv="termine" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@Gesamt(d).ToString()" Beschriftung="Durchgeführte Termine" />
+            <Kennzahl Wert="@Anzeige.Euro(d.EinnahmenGesamtCent)" Beschriftung="Einnahmen" />
+            <Kennzahl Wert="@d.Kundenentwicklung.AktuellNachStatus.Kunde.ToString()" Beschriftung="Kunden"
+                      Hinweis="@($"{d.Kundenentwicklung.AktuellNachStatus.Erstanfrage} Erstanfragen")" />
+            <Kennzahl Wert="@Unterbesetzt(d).ToString()" Beschriftung="unterbesetzte Termine"
+                      Hinweis="@(Unterbesetzt(d) == 0 ? "alle Mindestbesetzungen erfüllt" : "Mindestbesetzung nicht erreicht")" />
+        </div>
+
+        @* data-diagramm traegt die Ueberschrift als Auszeichnung an der Kachel selbst -
+           ohne den Haken koennte ein Test nur pruefen, dass IRGENDWO eine Balkenzeile
+           steht, und die Datenreihen liessen sich rotieren, ohne dass ein Test rot wuerde
+           (Befund B2 der Nachpruefung von 4c). *@
+        @if (d.TerminEntwicklungJeJahr.Count > 0)
+        {
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Termine je Jahr" })">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Termine je Jahr</MudText>
+                <Verlauf Punkte="@JeJahr(d.TerminEntwicklungJeJahr)" />
+            </Flaeche>
+        }
+
+        <div class="fs-diagrammgitter mb-4">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Nach Terminart" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Nach Terminart</MudText>
+                <BalkenListe Daten="@Diagrammrechnung.Aus(d.AnzahlNachTerminart)" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Sichtbarkeit" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Sichtbarkeit</MudText>
+                <Ring Daten="@Sichtbarkeit(d)" />
+            </Flaeche>
+        </div>
+
+        <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Einnahmen je Terminart" })">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Einnahmen je Terminart</MudText>
+            <BalkenListe Daten="@EinnahmenJeTerminart(d)" Farbklasse="fs-farbe-gut" />
+        </Flaeche>
+
+        @if (d.Besetzungsgrad.Count > 0)
+        {
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Besetzung der Termine" })">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Besetzung der Termine</MudText>
+                @* Die `Zeilen` eines Besetzungseintrags (Instrumententyp, Stimme, benoetigt,
+                   zugesagt) zeigt die Vorlage NICHT - nur das Gesamturteil. Hier genauso:
+                   benannte Auslassung, kein Versehen. Sie waere genau das, was man wissen
+                   will, wenn ein Termin unterbesetzt ist, und steht deshalb als Kandidat im
+                   Oberflaechen-Durchgang nach 4e. *@
+                <ul class="fs-schlichteliste">
+                    @foreach (var e in d.Besetzungsgrad)
+                    {
+                        <li class="fs-besetzungsstand d-flex justify-space-between align-center gap-3">
+                            <span>@e.Bezeichnung</span>
+                            @* Klartext, keine blosse Farbe - und deshalb auch kein MudChip
+                               mit Farbcode allein (globale Vorgabe "Zustand nicht allein
+                               ueber Farbe", und der Klartext ist ohnehin kuerzer als die
+                               Erklaerung eines Farbcodes). *@
+                            <span class="@(e.VollstaendigBesetzt ? "mud-success-text" : "mud-error-text")">
+                                @(e.VollstaendigBesetzt ? "vollständig besetzt" : "unterbesetzt")
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </Flaeche>
+        }
+
+        @if (d.Kundenentwicklung.NeuanfragenJeJahr.Count > 0)
+        {
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Neuanfragen je Jahr" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Neuanfragen je Jahr</MudText>
+                <Verlauf Punkte="@JeJahr(d.Kundenentwicklung.NeuanfragenJeJahr)" Farbklasse="fs-farbe-gut" />
+            </Flaeche>
+        }
+    }
+</Ladezustand>

@@ -1,0 +1,114 @@
+@page "/protokoll"
+
+@* [Authorize] (ohne Rolle) steht seit der Abschlusspruefung von Teilplan 4a nicht mehr
+   hier, sondern einmal fuer den ganzen Ordner in Seiten/Verwaltung/_Imports.razor -
+   Begruendung dort. *@
+@* Zusaetzlich zum [Authorize] aus _Imports.razor: nur Administratoren. Moeglich seit dem
+   NotAuthorized-Zweig in Routes.razor (Teilplan 4b) - vorher haette eine Rollenangabe die
+   Verwaltungskraft auf die Anmeldeseite geworfen, obwohl sie angemeldet ist. Die Seite
+   laedt damit gar nicht erst, statt den 403 des Servers im Ladezustand zu zeigen. *@
+@attribute [Authorize(Roles = nameof(Role.ADMINISTRATOR))]
+
+<PageTitle>Protokoll</PageTitle>
+
+<Seitenkopf Titel="Protokoll"
+            Untertitel="Anmeldungen, Benutzeränderungen, nächtliche Läufe und Fehler des Systems">
+    <Aktionen>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@Bereinigen" Disabled="@bereinigt">
+            Jetzt bereinigen
+        </MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+@* **Kein `Leer` am Ladezustand** - anders als auf den uebrigen Listenseiten, und das ist
+   seit v3.1.16 zwingend: `eintraege` ist die vom SERVER bereits gefilterte Liste. Mit
+   `Leer` traete an die Stelle der Tabelle ein blosser Satz - und damit verschwaende die
+   Filterzeile, die seither in deren Werkzeugleiste steht. Wer auf "Fehler" filtert und
+   nichts findet, kaeme aus der Auswahl nicht mehr heraus, ausser durch Neuladen der Seite.
+   Der Satz steht deshalb ueber `KeinInhaltText` an der Stelle der ZEILEN, die Leiste
+   darueber bleibt bedienbar. Genau dafuer gibt es diesen Parameter (Befund B2 der
+   Modulpruefung Dateien). *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    @* Der Endpunkt liefert keine Gesamtzahl - dass die Ausbeute genau an der Grenze liegt,
+       ist der einzige Hinweis darauf, dass aeltere Eintraege fehlen. *@
+    @if (eintraege.Count >= Grenze)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+            Es werden nur die neuesten @Grenze Einträge gezeigt. Für ältere bitte nach Stufe oder Bereich eingrenzen.
+        </MudAlert>
+    }
+    @* DruckTitel war in Teilplan 4a uebersehen worden: Die Vorlage
+       (frontend/src/app/(verwaltung)/protokoll/page.tsx) druckt diese Liste ebenfalls. *@
+    <Tabelle T="ProtokollEintragDto" SpeicherId="protokoll" Items="@eintraege" Spalten="@Spalten"
+             ZeileGewaehlt="@Zeige" OhneSuchfeld="true" DruckTitel="Protokoll"
+             KeinInhaltText="Keine Einträge in dieser Auswahl.">
+        @* Suche, Stufen und Bereich standen bis v3.1.16 in einer eigenen `Flaeche` mit
+           `Feldgruppe` ueber der Liste. Sie grenzen die Liste ein und gehoeren damit in
+           deren Werkzeugleiste, links - Wunsch des Nutzers vom 2026-09-16, in der
+           Reihenfolge, die er vorgegeben hat: Suche ganz links, dann die Vorfilter, dann
+           die Bereiche.
+
+           Das Suchfeld ist ein eigenes und nicht das eingebaute der Tabelle (daher
+           `OhneSuchfeld`): Gesucht wird auf dem SERVER, weil der Suchtext auch die
+           vorgabeweise ausgeblendete Spalte Details sowie den Benutzer treffen muss
+           (ProtokollService.Liste). Das eingebaute Feld filtert nur, was die Tabelle
+           ohnehin schon hat. *@
+        <WerkzeugeLinks>
+            <div class="d-flex flex-wrap gap-2 align-center">
+                @* Das einzige Suchfeld der Seite - die Tabelle darunter traegt `OhneSuchfeld`.
+                   In derselben Form wie das eingebaute (Platzhalter statt Label, `fs-suche`),
+                   damit es in der Leiste auf Knopfhoehe sitzt und nicht als einziges Feld
+                   herausragt; der Platzhalter ist kein Ersatz fuer den Namen, deshalb das
+                   aria-label daneben.
+
+                   Der Hinweis, dass auch Details und Benutzer durchsucht werden, erscheint
+                   beim Hineinklicken (`HelperTextOnFocus`) - staende er dauerhaft darunter,
+                   waere die ganze Werkzeugleiste um eine Zeile hoeher.
+
+                   Kein Immediate: ValueChanged feuert beim Verlassen des Feldes oder mit der
+                   Eingabetaste, nicht bei jedem Tastendruck - sonst waere jeder Buchstabe eine
+                   Serveranfrage. MaxLength=200 haelt die Eingabe innerhalb dessen, was
+                   ProtokollFilterDto.Suche zulaesst; laenger antwortet der Server mit 400. *@
+                <MudTextField T="string" Value="@suche" ValueChanged="@SetzeSuche" Variant="Variant.Outlined"
+                              Placeholder="Suchen" InputType="InputType.Search" MaxLength="200"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              Margin="Margin.Dense" Class="fs-suche fs-leistenfeld"
+                              HelperText="Sucht auch in Details und Benutzer" HelperTextOnFocus="true"
+                              UserAttributes="@(new Dictionary<string, object> { ["aria-label"] = "Suchen" })" />
+                @* Echte Schaltzustaende statt der Chips der Vorlage: mit der Tastatur
+                   erreichbar, und der gewaehlte Zustand haengt nicht allein an der Farbe
+                   (aria-pressed plus eigene Optik).
+
+                   Seit v3.1.35 ueber denselben Baustein wie /mitglieder, /musikstuecke und
+                   der Ansichtsumschalter auf /termine. Vorher stand hier dieselbe Sache in
+                   `MudButton` Filled/Outlined - eine ZWEITE Schalteroptik fuer denselben
+                   Zweck, und zwei Stufen-Schalter sahen anders aus als vier
+                   Mitglieder-Schalter eine Seite weiter (Befund O-4). *@
+                <Vorauswahl T="ProtokollStufe?" Werte="@Stufenwerte" Wert="@stufe"
+                            WertChanged="@SetzeStufe" Text="@StufenText" Beschriftung="Stufe" />
+                @* Sieben Bereiche waeren als Knopfreihe auf dem Telefon zu lang - deshalb eine
+                   Klappliste. Sie traegt wie die Suche daneben einen Platzhalter statt eines
+                   Labels und die Leistenhoehe: Ein schwebendes Label treibt die Bauhoehe eines
+                   Outlined-Feldes hoch, und das Feld sass damit weder auf der Hoehe noch auf
+                   der Mittellinie der Knoepfe (Nutzerbefund vom 2026-09-16). Den Namen traegt
+                   das aria-label; der erste Eintrag heisst ausserdem "Alle Bereiche", das Feld
+                   ist also auch im Ruhezustand beschriftet. *@
+                <MudSelect T="ProtokollBereich?" Value="@bereich" ValueChanged="@SetzeBereich"
+                           Variant="Variant.Outlined" Placeholder="Bereich"
+                           Dense="true" Margin="Margin.Dense" Class="fs-leistenfeld"
+                           Style="min-width: 11rem;"
+                           UserAttributes="@(new() { ["aria-label"] = "Bereich" })">
+                    <MudSelectItem T="ProtokollBereich?" Value="@(null)">Alle Bereiche</MudSelectItem>
+                    @foreach (var b in Bereiche)
+                    {
+                        <MudSelectItem T="ProtokollBereich?" Value="@((ProtokollBereich?)b)">@BereichText(b)</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+        </WerkzeugeLinks>
+    </Tabelle>
+</Ladezustand>
+
+<MudText Typo="Typo.caption" Class="d-block mt-2">
+    Hinweise bleiben 90 Tage, Warnungen und Fehler ein Jahr; danach entfernt sie ein nächtlicher Lauf.
+</MudText>

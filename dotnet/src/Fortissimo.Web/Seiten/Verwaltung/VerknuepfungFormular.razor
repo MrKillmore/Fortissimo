@@ -1,0 +1,38 @@
+@* Haengt eine schon abgelegte Datei zusaetzlich an einen weiteren Datensatz. Seit v3.1.0:
+   Dieselbe Datei kann an mehreren Datensaetzen haengen - die Rechnung am Vorgang UND beim
+   Kunden, der Probenplan an der Reihe UND an der Einzelprobe. *@
+@using Fortissimo.Shared.Dateianhaenge
+
+<FormularSeite Fehler="@(() => fehler)" Zurueck="@Zurueck" RueckwegText="Zurück" Speichern="@Speichern" Model="@this" SpeichernText="Verknüpfen">
+
+    <Feldgruppe Titel="Verknüpfung" Class="mb-0">
+        <Auswahlfeld Label="Art des Datensatzes" Name="entitaetstyp" Eintraege="@Typen"
+                     Wert="@typIndex" WertChanged="@TypGewaehlt" Pflicht="true" />
+
+        @if (typIndex is not null)
+        {
+            @if (laeuft)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">Datensätze werden geladen …</MudText>
+            }
+            else if (eintraege.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">Hier gibt es noch keine Datensätze.</MudText>
+            }
+            else
+            {
+                <Auswahlfeld Label="Datensatz" Name="datensatz" Eintraege="@eintraege"
+                             @bind-Wert="entityId" Pflicht="true" />
+            }
+        }
+
+        @* Was schon dranhaengt, steht dabei - sonst waehlt man versehentlich dasselbe noch
+           einmal und bekommt nur eine Fehlermeldung. *@
+        @if (Vorhandene.Count > 0)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mt-2">
+                Hängt bereits an: @string.Join(", ", Vorhandene)
+            </MudText>
+        }
+    </Feldgruppe>
+</FormularSeite>

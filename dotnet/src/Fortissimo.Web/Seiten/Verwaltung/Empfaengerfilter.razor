@@ -1,0 +1,34 @@
+@* Schnellfilter ueber der Empfaengerliste. Gegenstueck zu components/EmpfaengerFilter.tsx.
+
+   Die Filter ERGAENZEN die Auswahl, statt sie zu ersetzen: So lassen sich zwei Register
+   kombinieren, und einzelne Haken bleiben danach von Hand abwaehlbar. Wer neu anfangen
+   will, nimmt "Keine" (Kommentar der Vorlage).
+
+   Eine eigene Komponente und keine Seite: Sie hat drei eigene Ladevorgaenge (Register,
+   Probenreihen, Termine) und wuerde die Anlegeseite sonst um die Haelfte laenger machen.
+   Sie liegt trotzdem unter Seiten/Verwaltung/ und nicht unter Bausteine/ - sie hat genau
+   EINEN Nutzer und kennt seine Fachlage; ein Baustein waere einer auf Vorrat. *@
+<div class="d-flex flex-wrap gap-2 align-center mt-2">
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@AlleAktiven">Alle aktiven</MudButton>
+
+    <Auswahlfeld Label="Register hinzufügen" Name="filter-register" Eintraege="@Register"
+                 Wert="@null" WertChanged="@RegisterGewaehlt" MinBreite="12rem" />
+    <Auswahlfeld Label="Probenreihe hinzufügen" Name="filter-probenreihe" Eintraege="@Probenreihen"
+                 Wert="@null" WertChanged="@ProbenreiheGewaehlt" MinBreite="12rem" />
+    @* `Gesperrt`, nicht nur eine andere Beschriftung: Zwei rasch hintereinander
+       gewaehlte Termine stossen sonst zwei Abfragen an, deren Reihenfolge nicht
+       festliegt - und der Ladehinweis waere ein Hinweis ohne Wirkung. Die Vorlage
+       sperrt das Feld genauso (`<select … disabled={laedtTermin}>`). *@
+    <Auswahlfeld Label="@(laedtTermin ? "Wird geladen…" : "Zugesagt für Termin")" Name="filter-termin"
+                 Eintraege="@Termine" Wert="@null" WertChanged="@TerminGewaehlt"
+                 Gesperrt="@laedtTermin" MinBreite="14rem" />
+</div>
+@if (ladefehler is not null)
+{
+    @* Die drei Nachschlagewerke laufen NICHT unter `Notfalls` (je Aufruf entschieden):
+       Faellt eines aus, bietet sein Feld stumm nichts an - genau der 4d-Befund am
+       Auswahlfeld "Musiker anfragen". Hier steht stattdessen ein Satz. Die
+       Empfaengerliste darunter bleibt bedienbar: Die Schnellfilter sind eine Abkuerzung,
+       kein Weg. *@
+    <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-1" role="alert">@ladefehler</MudText>
+}

@@ -1,0 +1,9 @@
+@page "/benutzer/neu"
+
+<PageTitle>Neuer Benutzer</PageTitle>
+
+<Seitenkopf Titel="Neuer Benutzer" Untertitel="Benutzer" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    <BenutzerFormular Mitglieder="@mitglieder" EMailZumMitglied="@EMailZumMitglied" />
+</Ladezustand>

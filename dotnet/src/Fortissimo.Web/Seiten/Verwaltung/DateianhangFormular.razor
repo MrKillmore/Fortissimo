@@ -1,0 +1,24 @@
+@* Pflegt Name und Kategorie eines abgelegten Anhangs - was ohne neue Datei ueberhaupt
+   aenderbar ist. Groesse, MimeType und Zeitpunkt beschreiben die gespeicherten Bytes und
+   stehen deshalb nur zur Ansicht darunter.
+
+   Der Ablageschluessel (StorageKey) wird bewusst NICHT gezeigt: Er ist eine interne
+   Adresse, und ein umbenannter Anhang liegt weiterhin unter demselben. *@
+<FormularSeite Zurueck="@Zurueck" RueckwegText="Zurück" Speichern="@Speichern" Model="@formular" Class="fs-dateianhang"
+                Pflichtfelder="@(new[] { formular.Dateiname, formular.KategorieId?.ToString() })">
+    <DataAnnotationsValidator />
+
+    <Feldgruppe Titel="Datei" Class="mb-0">
+        <MudTextField @bind-Value="formular.Dateiname" Label="Dateiname" Variant="Variant.Outlined"
+                      For="@(() => formular.Dateiname)" Class="mb-4" />
+
+        <Auswahlfeld Label="Kategorie" Name="kategorie" Eintraege="@Kategorien"
+                     Wert="@formular.KategorieId" WertChanged="@(w => formular.KategorieId = w)"
+                     Pflicht="true" />
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-4">
+            @Anhang.MimeType · @Dateigroesse.Text(Anhang.GroesseBytes) ·
+            hochgeladen am @Anzeige.ZeitpunktMitUhrzeit(Anhang.HochgeladenAm)
+        </MudText>
+    </Feldgruppe>
+</FormularSeite>

@@ -1,0 +1,81 @@
+@page "/statistik"
+
+@* Der Ueberblick: die wichtigsten Zahlen auf einen Blick, dahinter die Auswertungen im
+   Einzelnen. Gegenstueck zu app/(verwaltung)/statistik/page.tsx.
+
+   "Vorher lagen alle sechs Bereiche als Tabellen auf einer einzigen Seite - niemand
+   konnte sagen, wie es um den Verein steht, ohne alles zu lesen" (Kommentar der Vorlage).
+
+   Die Klasse heisst `StatistikUebersicht`, nicht `Statistik`: Der kurze Name stuende in
+   `Fortissimo.Web.Seiten.Verwaltung` neben dem Namensraum `Fortissimo.Shared.Statistik`,
+   den `_Imports.razor` fuehrt. Das waere - wie `Termine` in 4d - vermutlich harmlos, aber
+   `StatistikUebersicht` sagt ohnehin mehr.
+
+   **Die Kacheln oben zaehlen ueber alles.** Darunter steht ein einzelnes, waehlbares Jahr
+   (Entscheidung des Nutzers vom 2026-12-29); sonst bleibt es ohne Zeitraumfilter. *@
+
+<PageTitle>Statistik</PageTitle>
+
+<StatistikKopf Aktiv="uebersicht" />
+
+@* KEIN `Ladezustand` ueber der ganzen Seite: Jede der fuenf Auswertungen laeuft fuer sich,
+   und faellt eine aus, bleiben die uebrigen Zahlen stehen statt dass die Seite leer ist
+   (Kommentar der Vorlage, woertlich). Eine ausgefallene Kachel zeigt "—" - genau das, was
+   sie vor dem Laden ohnehin zeigt. *@
+<Abschnittsueberschrift Titel="Gesamtüberblick" />
+<div class="fs-kennzahlen mb-8">
+    <Kennzahl Wert="@(mitglieder?.Gesamtanzahl.ToString() ?? "—")" Beschriftung="Mitglieder" />
+    <Kennzahl Wert="@(TermineGesamt?.ToString() ?? "—")" Beschriftung="Termine" />
+    <Kennzahl Wert="@(termine is { } t ? Anzeige.Euro(t.EinnahmenGesamtCent) : "—")" Beschriftung="Einnahmen" />
+    <Kennzahl Wert="@Zusagequote" Beschriftung="Zusagequote" />
+    <Kennzahl Wert="@(noten?.RepertoireAnzahl.ToString() ?? "—")" Beschriftung="Stücke im Repertoire" />
+    <Kennzahl Wert="@(ausruestung?.Ausgegeben.ToString() ?? "—")" Beschriftung="Ausrüstung ausgegeben" />
+</div>
+
+@if (Gewaehlt is { } j)
+{
+    <Abschnittsueberschrift Titel="Einzelnes Jahr">
+        <MudSelect T="int" Label="Jahr" @bind-Value="jahr" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:10rem">
+            @foreach (var eintrag in jahre!)
+            {
+                <MudSelectItem T="int" Value="eintrag.Jahr">@eintrag.Jahr</MudSelectItem>
+            }
+        </MudSelect>
+    </Abschnittsueberschrift>
+    <div class="fs-kennzahlen mb-8">
+        <Kennzahl Wert="@j.Termine.ToString()" Beschriftung="Termine im Jahr" Hinweis="durchgeführt" />
+        <Kennzahl Wert="@Anzeige.Euro(j.EinnahmenCent)" Beschriftung="Einnahmen im Jahr" />
+        <Kennzahl Wert="@Diagrammrechnung.Quote(j.Zusagequote.Quote)" Beschriftung="Zusagequote im Jahr"
+                  Hinweis="@($"{j.Zusagequote.Zaehler} von {j.Zusagequote.Nenner}")" />
+        <Kennzahl Wert="@Diagrammrechnung.Quote(j.NichtErschienen.Quote)" Beschriftung="Nicht erschienen im Jahr"
+                  Hinweis="@($"{j.NichtErschienen.Zaehler} von {j.NichtErschienen.Nenner}")" />
+        <Kennzahl Wert="@j.Eintritte.ToString()" Beschriftung="Eintritte" />
+        <Kennzahl Wert="@j.Austritte.ToString()" Beschriftung="Austritte" />
+    </div>
+}
+
+<Abschnittsueberschrift Titel="Auswertungen im Einzelnen" />
+<div class="fs-diagrammgitter">
+    @foreach (var (ziel, titel, beschreibung) in Bereiche)
+    {
+        @* MudPaper in einem <a>: Die ganze Karte ist das Klickziel, und ein echter Verweis
+           ist per Tabulator erreichbar und laesst sich in einem neuen Tab oeffnen.
+
+           Color.Inherit, weil die Karte sonst durchgehend in der Verweisfarbe stuende: Ein
+           MudLink OHNE Color ist Color.Primary und traegt dann `mud-primary-text`, und das
+           setzt MudBlazor mit `!important`. Eine eigene CSS-Regel `color: inherit` kann das
+           nie schlagen - Spezifitaet und Reihenfolge sind gegen `!important` gleichgueltig
+           (Befund M-1 der Modulpruefung; die wirkungslose Regel ist entfernt). Mit
+           Color.Inherit rendert MudBlazor `mud-inherit-text`, und Titel wie Beschreibung
+           stehen in der Textfarbe. *@
+        <MudLink Href="@ziel" Underline="Underline.None" Color="Color.Inherit" Class="fs-bereichskarte">
+            @* mud-height-full, NICHT h-100: `h-100` ist ein Bootstrap-Name und kommt in
+               MudBlazor 9.9 nicht vor (nachgezaehlt: 0 Treffer in MudBlazor.min.css) - die
+               Kartenflaechen einer Gitterzeile blieben damit verschieden hoch (Befund M-2). *@
+            <Flaeche Abstand="false" VolleHoehe="true">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3">@titel</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">@beschreibung</MudText>
+            </Flaeche>
+        </MudLink>
+    }
+</div>

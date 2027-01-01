@@ -1,0 +1,62 @@
+@page "/termine"
+
+<PageTitle>Termine</PageTitle>
+
+@* Anlegen, Jahr und Ansichtsumschalter stehen hier und nicht in der Werkzeugleiste der
+   Tabelle wie auf den uebrigen Listenseiten: Diese Seite hat zwei Ansichten, und die
+   Agenda ist keine Tabelle. In der Werkzeugleiste waeren sie in der Agenda nicht
+   erreichbar.
+
+   Bis v3.1.16 standen Jahr und Umschalter in einer eigenen `Flaeche` mit `Feldgruppe`
+   unter dem Kopf - ein ganzer Kasten mit Rahmen und Ueberschrift "Ansicht" fuer ein Feld
+   und zwei Schalter. Der Nutzer hat ihn am 2026-09-16 als Platzverschwendung verworfen.
+
+   Das `Auswahlfeld` bekommt dabei weiterhin seinen Breitendeckel: Es traegt seit 4c einen
+   `d-flex flex-grow-1`-Umschlag und zoege in dieser Flexzeile sonst die ganze Breite an
+   sich - genau daran war der erste Versuch gescheitert, es in den Kopf zu stellen. *@
+<Seitenkopf Titel="Termine" Untertitel="Auftritte, Proben und alles mit Datum">
+    <Aktionen>
+        @if (ansicht == Ansicht.Agenda)
+        {
+            @* `InLeiste`, obwohl es kein Grid ist: Der Kopf ist hier eine Leiste aus
+               Feld, Schaltern und Knopf - dieselbe Anforderung wie in der
+               Werkzeugleiste einer Tabelle, also dieselbe Hoehe und dieselbe
+               Mittellinie. *@
+            <Auswahlfeld Label="Jahr" Name="jahr" Eintraege="@Jahre" Wert="@jahr"
+                         WertChanged="@JahrGewaehlt" Pflicht="true" InLeiste="true" Breite="8rem" />
+        }
+        <Vorauswahl T="Ansicht" Werte="@Ansichten" Wert="@ansicht" WertChanged="@Umschalten"
+                    Text="@AnsichtText" Kennung="@AnsichtKennung"
+                    Beschriftung="Ansicht" />
+        @* Der Trenner sagt, was die Schalter von dem Knopf dahinter unterscheidet: Links
+           wird eingestellt, was man SIEHT, rechts steht, was man TUT. Ohne ihn stuenden
+           vier Knoepfe in einer Reihe, von denen der letzte etwas ganz anderes bewirkt
+           (Wunsch des Nutzers vom 2026-09-16). *@
+        <MudDivider Vertical="true" FlexItem="true" Class="fs-werkzeugtrenner" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   Href="/termine/neu">Neuer Termin</MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+@if (ansicht == Ansicht.Pruefung)
+{
+    @* Die Prüfliste ist eine Ansicht dieser Seite, keine eigene: Kopf und Werkzeuge bleiben gleich, und der Rückweg
+       aus einem Termin ("Zur Liste") landet wieder hier, weil die Ansicht gemerkt wird. *@
+    <TerminPruefung />
+}
+else if (ansicht == Ansicht.Agenda)
+{
+    <Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(jahrestermine.Count == 0)"
+                 LeerText="@($"Für {jahr} sind keine Termine angelegt.")">
+        <Terminagenda Termine="@jahrestermine" TerminartText="@TerminartTextAgenda"
+                      KundeText="@KundeTextAgenda" />
+    </Ladezustand>
+}
+else
+{
+    <Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(alle.Count == 0)"
+                 LeerText="Noch keine Termine angelegt.">
+        <Tabelle T="TerminMitVorgaengenDto" SpeicherId="termine" Items="@alle" Spalten="@Spalten"
+                 Kennung="@KennungVon" ZeileGewaehlt="@Oeffnen" DruckTitel="Termine" />
+    </Ladezustand>
+}

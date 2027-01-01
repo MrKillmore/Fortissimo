@@ -1,0 +1,16 @@
+@* Der zweite Zweig von Routes.razor: angemeldet, aber ohne die Rolle, die diese Seite
+   verlangt. Bis Teilplan 4b lief auch dieser Fall auf /anmelden - fuer jemanden, der
+   angemeldet ist, eine irrefuehrende Sackgasse (er meldet sich neu an und landet wieder
+   hier). Kein eigener .razor.cs: reine Auszeichnung ohne Logik, wie Ladezustand.razor.
+
+   Das <h1> ist nicht schmueckend: Routes.razor setzt nach jedem Seitenwechsel den Fokus
+   auf "h1" (<FocusOnNavigate Selector="h1" />) - ohne eines bliebe der Fokus am alten Ort
+   stehen, und wer mit der Tastatur oder einem Vorleseprogramm arbeitet, bekaeme von der
+   Meldung nichts mit. role="alert" sagt sie zusaetzlich sofort an. *@
+<MudAlert Severity="Severity.Warning" Class="my-4" UserAttributes="@(new() { ["role"] = "alert" })">
+    <MudText Typo="Typo.h5" HtmlTag="h1" Class="mb-1">Keine Berechtigung</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">
+        Diese Seite ist deiner Rolle nicht zugänglich. Wenn du sie brauchst, wende dich an die Vereinsverwaltung.
+    </MudText>
+    <MudButton Href="/mein/termine" Variant="Variant.Outlined" Color="Color.Primary">Zurück zu meinen Terminen</MudButton>
+</MudAlert>

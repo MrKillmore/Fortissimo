@@ -1,0 +1,19 @@
+@* Der Fuss der Seitenleiste: Versionsnummer und Urheberrechtsvermerk.
+
+   Nicht im <nav> der Navigation, sondern daneben: Ein Urheberrechtsvermerk ist kein
+   Navigationsziel, und ein Vorleseprogramm soll ihn nicht als Punkt der Hauptnavigation
+   ansagen. `contentinfo` ist die Rolle, die ein <footer> ausserhalb von article/section
+   ohnehin traegt - hier steht sie ausgeschrieben, weil der Fuss in einer Schublade sitzt
+   und nicht im Seitenrumpf.
+
+   Kein `mt-auto` von aussen: Die Schublade legt ihren Inhalt als Flex-Spalte aus, der
+   Abstand nach oben kommt aus `.fs-sidebarfuss` in app.css. *@
+<footer class="fs-sidebarfuss" role="contentinfo">
+    <MudDivider Class="mb-2" />
+    @* Ohne Antwort vom Backend bleibt die Nummer weg - der Vermerk steht trotzdem. *@
+    @if (version is not null)
+    {
+        <MudText Typo="Typo.caption" Class="d-block">Fortissimo @version.Version</MudText>
+    }
+    <MudText Typo="Typo.caption" Class="d-block">© @Jahr Hans-Werner Schmidt</MudText>
+</footer>

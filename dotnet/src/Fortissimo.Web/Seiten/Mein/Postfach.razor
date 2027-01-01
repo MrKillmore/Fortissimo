@@ -1,0 +1,29 @@
+@page "/mein/nachrichten"
+@attribute [Authorize]
+
+<PageTitle>Nachrichten</PageTitle>
+
+<Seitenkopf Titel="Nachrichten">
+    <Aktionen>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/mein/nachrichten/neu">Schreiben</MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(nachrichten.Count == 0)"
+             LeerText="Du hast noch keine Nachrichten erhalten.">
+    @foreach (var nachricht in nachrichten)
+    {
+        @* `Flaeche` statt MudCard: die EINE Flaechenform der Anwendung. MudCard war hier
+           eine zweite mit demselben Aussehen und eigenem Innenabstand. *@
+        <Flaeche>
+                <MudText Typo="Typo.subtitle1"><strong>@nachricht.Betreff</strong></MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-2">
+                    @Anzeige.Zeitpunkt(nachricht.CreatedAt) · @nachricht.Absender
+                </MudText>
+                @* white-space: pre-wrap erhaelt die Zeilenumbrueche des Nachrichtentexts. *@
+                <MudText Typo="Typo.body2" Style="white-space: pre-wrap;">
+                    <TextMitLinks Text="@nachricht.Text" />
+                </MudText>
+        </Flaeche>
+    }
+</Ladezustand>

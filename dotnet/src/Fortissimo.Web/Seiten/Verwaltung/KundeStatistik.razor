@@ -1,0 +1,38 @@
+@* Auftrittsbilanz eines Kunden: Anzahl und Umsatz der Termine, aufgeschluesselt nach Jahr
+   und Terminart. Gegenstueck zu components/KundeStatistik.tsx. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(bilanz is { AnzahlTermine: 0 })"
+             LeerText="Für diesen Kunden sind noch keine Termine erfasst.">
+    @if (bilanz is { } b)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@b.AnzahlTermine.ToString()" Beschriftung="Termine gesamt" />
+            <Kennzahl Wert="@b.Durchgefuehrt.ToString()" Beschriftung="durchgeführt" />
+            <Kennzahl Wert="@b.Storniert.ToString()" Beschriftung="storniert" />
+            <Kennzahl Wert="@Anzeige.Euro(b.UmsatzGesamtCent)" Beschriftung="Umsatz gesamt"
+                      Hinweis="berechnete oder abgeschlossene Termine" />
+            <Kennzahl Wert="@Tagesdatum(b.ErsterTermin)" Beschriftung="Erster Termin" />
+            <Kennzahl Wert="@Tagesdatum(b.LetzterTermin)" Beschriftung="Letzter Termin" />
+        </div>
+
+        @* data-diagramm traegt die Ueberschrift als Auszeichnung an der Kachel selbst -
+           dieselbe Ueberlegung wie data-kennzahl an Kennzahl.razor. Befund B2 der
+           Nachpruefung: Ohne den Haken konnte ein Test nur pruefen, dass IRGENDWO eine
+           Balkenzeile steht; die drei Datenreihen liessen sich rotieren oder komplett
+           leeren, ohne dass ein einziger Test rot wurde. Nachgemessen: MudPaper splattet
+           UserAttributes auf sein <div>. *@
+        <div class="fs-diagrammgitter">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Termine je Jahr" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Termine je Jahr</MudText>
+                <BalkenListe Daten="@JeJahrAnzahl" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Umsatz je Jahr (€)" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Umsatz je Jahr (€)</MudText>
+                <BalkenListe Daten="@JeJahrUmsatz" Einheit=" €" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Nach Terminart" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Nach Terminart</MudText>
+                <BalkenListe Daten="@JeTerminart" />
+            </Flaeche>
+        </div>
+    }
+</Ladezustand>

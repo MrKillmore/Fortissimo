@@ -1,0 +1,203 @@
+# Ein vollständiges Demosystem mit erfundenem Vereinsbestand.
+#
+#   docker compose -f docker-compose.demo.yml up -d --build
+#   → http://localhost:8081
+#
+#   Anmeldung:  demo@musterstadt.example / musterstadt   (Administrator)
+#   Datenbank:  127.0.0.1:5433, fortissimo/demo, DB "fortissimo"
+#
+#   Diese Demo VERSCHICKT KEINE POST (MAIL_MODUS=aus) und setzt sich alle zwei
+#   Stunden auf den Ausgangszustand zurück - beides, weil ihre Zugangsdaten
+#   öffentlich sind.
+#
+#   Das Passwort braucht mindestens acht Zeichen - die API weist eine kuerzere
+#   Anmeldung schon an der Eingabepruefung ab, auch wenn der Seed das Konto anlegt.
+#   Wer es aendert, aendert es an BEIDEN Stellen unten (demodaten und backend).
+#
+# Der Stack ist **eigenständig**, kein Overlay über docker-compose.yml: eigener
+# Projektname, eigene Volumes, eigene Ports. Er läuft deshalb neben dem
+# Entwicklungsstack, ohne ihm etwas wegzunehmen.
+#
+# ─────────────────────────────────────────────────────────────────────────────
+# Die Zugangsdaten hier unten stehen im Repository und sind damit öffentlich
+# bekannt — bei einer Demo ist das der Zweck. Zwei Vorkehrungen gehören deshalb
+# dazu, und sie stehen unten im Stack, nicht in der guten Absicht:
+#
+#   MAIL_MODUS=aus   Sonst wäre die Demo ein offenes Mailrelay: Jeder Besucher
+#                    könnte über die Kommunikationsfunktion an beliebige Adressen
+#                    schreiben, von Ihrem Server und Ihrer Absenderadresse.
+#   ruecksetzung     Alle zwei Stunden zurück auf den Ausgangsbestand. Sonst
+#                    bleibt stehen, was Besucher anrichten - im schlimmsten Fall
+#                    ein geändertes Passwort, das alle folgenden aussperrt.
+#
+# Die Ports binden auf 127.0.0.1. Für den öffentlichen Betrieb kommt eine echte
+# TLS-Terminierung davor; das Zurücksetzen und der abgestellte Versand bleiben.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: fortissimo-demo
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *logging
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fortissimo
+      POSTGRES_USER: fortissimo
+      POSTGRES_PASSWORD: demo
+    ports:
+      # 5433, damit die Datenbank des Entwicklungsstacks auf 5432 erreichbar bleibt.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - demo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fortissimo -d fortissimo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Legt Schema, Struktur und den erfundenen Verein an - **einmalig**. Beim zweiten
+  # Hochfahren findet `--nur-wenn-leer` einen Bestand vor und tut nichts; ohne diesen
+  # Schalter bräche der Dienst mit einem Fehler ab und mit ihm der ganze Stack, weil
+  # das Backend auf seinen erfolgreichen Abschluss wartet.
+  demodaten:
+    <<: *logging
+    build:
+      context: .
+      dockerfile: dotnet/src/Fortissimo.Demodaten/Dockerfile
+    command: ["--nur-wenn-leer"]
+    environment:
+      DATABASE_URL: postgresql://fortissimo:demo@db:5432/fortissimo
+      SEED_ADMIN_EMAIL: demo@musterstadt.example
+      SEED_ADMIN_PASSWORD: musterstadt
+      TZ: Europe/Berlin
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    <<: *logging
+    build:
+      context: .
+      dockerfile: dotnet/src/Fortissimo.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://fortissimo:demo@db:5432/fortissimo
+      # Nur für die Demo gültig - siehe den Hinweis am Kopf dieser Datei.
+      JWT_ACCESS_SECRET: demo-zugriff-geheimnis-nur-fuer-vorfuehrungen-0123456789
+      JWT_REFRESH_SECRET: demo-erneuerung-geheimnis-nur-fuer-vorfuehrungen-9876543210
+      SEED_ADMIN_EMAIL: demo@musterstadt.example
+      SEED_ADMIN_PASSWORD: musterstadt
+      PORT: 3001
+      TZ: Europe/Berlin
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: demo
+      MINIO_SECRET_KEY: demo-minio-passwort
+      MINIO_BUCKET: dateianhaenge
+      MAX_UPLOAD_MB: "25"
+      VEREINSNAME: Spielmannszug Blau-Weiß Musterstadt e.V.
+      # **Diese Demo verschickt keine Post.** Ihre Zugangsdaten stehen in der
+      # Broschüre; wer sich anmeldet, kann die Kommunikationsfunktion bedienen und
+      # damit an beliebige Adressen schreiben. Ohne MAIL_MODUS=aus wäre das ein
+      # offenes Mailrelay, das sich zum Spamversand missbrauchen ließe.
+      #
+      # `MailWeiche` verwirft dann jede Nachricht und schreibt einen Protokolleintrag -
+      # in der Oberfläche ist die Kommunikation also vorführbar, nur geht nichts hinaus.
+      # Dass der Schalter überhaupt greifen kann, hängt an der DI-Reihenfolge in
+      # Program.cs; `MailVersandVerdrahtungTests` hält sie fest.
+      MAIL_MODUS: aus
+      MAIL_ABSENDER: vorstand@spielmannszug-musterstadt.example
+      APP_BASIS_URL: http://localhost:8081
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      # Erst der Bestand, dann die Anwendung. Ohne diese Bedingung liefe das Backend
+      # gegen eine leere Datenbank hoch und der Seed legte seine Beispieldaten an -
+      # die der Demobestand gleich darauf wieder wegräumen müsste.
+      demodaten:
+        condition: service_completed_successfully
+
+  minio:
+    <<: *logging
+    image: ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: demo
+      MINIO_ROOT_PASSWORD: demo-minio-passwort
+    volumes:
+      - demo-minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Kein Mailpit: Bei MAIL_MODUS=aus geht ohnehin nichts an einen SMTP-Dienst, und
+  # online wäre seine unauthentifizierte Weboberfläche nur eine weitere offene Tür.
+  # Wer den Versand vorführen will, tut das im Entwicklungsstack.
+
+  # Setzt den Bestand alle zwei Stunden auf den Ausgangszustand zurück.
+  #
+  # Die Demo steht öffentlich und ihre Zugangsdaten sind bekannt: Wer sich anmeldet,
+  # kann Mitglieder löschen, Unsinn eintragen und das Passwort ändern - und damit den
+  # nächsten Besucher aussperren. Nach spätestens zwei Stunden steht wieder derselbe
+  # Verein da.
+  #
+  # `--zuruecksetzen` ist NICHT dasselbe wie `--ersetzen`: Das hebt nur den Schutz gegen
+  # eine belegte Datenbank auf und würde den Bestand verdoppeln. Hier wird jede Tabelle
+  # geleert (außer der Migrationshistorie) und neu aufgebaut.
+  #
+  # Der Dienst wartet ZUERST die Frist ab - beim Hochfahren hat `demodaten` den Bestand
+  # gerade erst angelegt.
+  ruecksetzung:
+    <<: *logging
+    build:
+      context: .
+      dockerfile: dotnet/src/Fortissimo.Demodaten/Dockerfile
+    command: ["--zuruecksetzen", "--alle", "2"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://fortissimo:demo@db:5432/fortissimo
+      SEED_ADMIN_EMAIL: demo@musterstadt.example
+      SEED_ADMIN_PASSWORD: musterstadt
+      TZ: Europe/Berlin
+    depends_on:
+      demodaten:
+        condition: service_completed_successfully
+
+  web:
+    <<: *logging
+    build:
+      context: .
+      dockerfile: dotnet/src/Fortissimo.Web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  proxy:
+    <<: *logging
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ":80"
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./reverse-proxy/Caddyfile:/etc/caddy/Caddyfile
+
+volumes:
+  demo-db:
+  demo-minio:

@@ -1,0 +1,80 @@
+@page "/zusage/{Uuid}"
+
+<PageTitle>Rückmeldung</PageTitle>
+
+<MudText Typo="Typo.overline" Class="mud-text-secondary">Fortissimo</MudText>
+
+@* Auf einer `Flaeche`: Diese Seite sieht ein Gast, der sonst nichts von der Anwendung
+   kennt - sie soll aussehen wie die Anmeldeseite, nicht wie loser Text. *@
+<Flaeche Class="pa-6" Abstand="false">
+    <Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+        @if (ansicht is { } a)
+        {
+            @* HtmlTag statt Tag, siehe Anmelden.razor. *@
+            <MudText Typo="Typo.h5" HtmlTag="h1">@a.Bezeichnung</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">@Anzeige.Tagesdatum(a.Datum)</MudText>
+
+            <dl class="mb-4">
+                <dt class="mud-typography mud-typography-caption mud-text-secondary">Rückmeldung für</dt>
+                <dd class="mud-typography mud-typography-body2 ml-0 mb-2">@a.MitgliedName</dd>
+
+                @if (!string.IsNullOrWhiteSpace(a.Treffpunkt))
+                {
+                    <dt class="mud-typography mud-typography-caption mud-text-secondary">Treffpunkt</dt>
+                    <dd class="mud-typography mud-typography-body2 ml-0 mb-2">@MitUhrzeit(a.Treffpunkt, a.TreffpunktUhrzeit)</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(a.Auftrittsort))
+                {
+                    <dt class="mud-typography mud-typography-caption mud-text-secondary">Auftritt</dt>
+                    <dd class="mud-typography mud-typography-body2 ml-0 mb-2">@MitUhrzeit(a.Auftrittsort, a.AuftrittsortUhrzeit)</dd>
+                }
+
+                <dt class="mud-typography mud-typography-caption mud-text-secondary">Rückmeldung bis</dt>
+                <dd class="mud-typography mud-typography-body2 ml-0">@Anzeige.Tagesdatum(a.AntwortBis)</dd>
+            </dl>
+
+            @if (a.Status != ZusageStatus.OFFEN)
+            {
+                @* Der Stand steht als TEXT da ("Zugesagt"/"Abgesagt"), nicht nur als Farbe -
+                   die Vorlage faerbt die Zeile zusaetzlich ein, was allein niemandem hilft, der
+                   Farben nicht unterscheidet. *@
+                <MudAlert Severity="@(a.Status == ZusageStatus.ZUGESAGT ? Severity.Success : Severity.Info)"
+                          role="status" Class="mb-4">
+                    @(gespeichert ? "Gespeichert: " : "Bisherige Antwort: ")@Zusagedarstellung.Text(a.Status)
+                </MudAlert>
+            }
+
+            @if (a.AntwortMoeglich)
+            {
+                <div class="d-flex gap-3">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@sendet"
+                               OnClick="@(() => Antworten(ZusageStatus.ZUGESAGT))">Zusagen</MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@sendet"
+                               OnClick="@(() => Antworten(ZusageStatus.ABGESAGT))">Absagen</MudButton>
+                </div>
+                @if (sendet)
+                {
+                    <MudText Typo="Typo.body2" role="status" Class="mt-2">Antwort wird gesendet …</MudText>
+                }
+                <MudText Typo="Typo.caption" Class="d-block mt-3 mud-text-secondary">
+                    Die Antwort lässt sich bis zum Ende der Frist jederzeit ändern.
+                </MudText>
+            }
+            else
+            {
+                @* Die Frist entscheidet der Server (403 beim Antworten); diese Zeile ist die
+                   Anzeige seiner Auskunft `AntwortMoeglich`, keine eigene Ablauflogik. *@
+                <MudAlert Severity="Severity.Warning" role="status">
+                    Die Frist für eine Rückmeldung ist abgelaufen. Bitte wende dich direkt an den Vorstand.
+                </MudAlert>
+            }
+
+            @if (sendefehler is not null)
+            {
+                @* NEBEN dem Inhalt, nicht an seiner Stelle: Ein gescheiterter Sendeversuch darf
+                   den geladenen Termin nicht vom Schirm nehmen (Muster: NachrichtDetail). *@
+                <MudAlert Severity="Severity.Error" role="alert" Class="mt-4">@sendefehler</MudAlert>
+            }
+        }
+    </Ladezustand>
+</Flaeche>

@@ -1,0 +1,113 @@
+@page "/zeitplan/{Schluessel}/bearbeiten"
+@attribute [Authorize(Roles = nameof(Role.ADMINISTRATOR))]
+@using Fortissimo.Shared.Zeitplaene
+
+<PageTitle>@(aufgabe?.Bezeichnung ?? "Zeitplan")</PageTitle>
+
+<Seitenkopf Titel="@(aufgabe?.Bezeichnung ?? "Zeitplan")" Untertitel="@aufgabe?.Beschreibung" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@ladefehler" Leer="@(aufgabe is null)" LeerText="Diesen Lauf gibt es nicht.">
+    @* Eine eigene SEITE, kein Dialog (Vorgabe des Nutzers: alle Formulare sind Einzelseiten). Wann und wie oft:
+       Auswahlfelder statt Cron-Text - wer den Vorstand vertritt, muss nicht wissen, was Cron ist. Der Satz
+       darunter sagt in normaler Sprache, was eingestellt ist. *@
+    <FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/zeitplan" RueckwegText="Zur Liste"
+                   Model="@this" Class="fs-zeitplanformular">
+        <Feldgruppe Titel="Läuft dieser Lauf?">
+            <MudCheckBox @bind-Value="aktiv" Label="Aktiviert (läuft zu den eingestellten Zeiten)" Dense="true" />
+        </Feldgruppe>
+
+        <Feldgruppe Titel="Wann und wie oft?">
+            <MudSelect T="Haeufigkeit" Variant="Variant.Outlined" Label="Wie oft" @bind-Value="haeufigkeit" Class="mb-3"
+                       UserAttributes="@(new() { ["name"] = "haeufigkeit" })">
+                <MudSelectItem Value="@Haeufigkeit.TAEGLICH">Täglich</MudSelectItem>
+                <MudSelectItem Value="@Haeufigkeit.WOCHENTAGE">An bestimmten Wochentagen</MudSelectItem>
+                <MudSelectItem Value="@Haeufigkeit.MONATLICH">Einmal im Monat</MudSelectItem>
+                <MudSelectItem Value="@Haeufigkeit.STUENDLICH">Alle paar Stunden</MudSelectItem>
+            </MudSelect>
+
+            @if (haeufigkeit == Haeufigkeit.WOCHENTAGE)
+            {
+                <div class="d-flex flex-wrap mb-3 fs-wochentage" role="group" aria-label="Wochentage">
+                    @foreach (var (tag, name) in Tage)
+                    {
+                        <MudCheckBox T="bool" Value="@wochentage.HasFlag(tag)" ValueChanged="@(_ => Umschalten(tag))"
+                                     Label="@name" Dense="true" />
+                    }
+                </div>
+            }
+
+            @if (haeufigkeit == Haeufigkeit.MONATLICH)
+            {
+                <MudNumericField T="int" Variant="Variant.Outlined" Label="Am wievielten Tag des Monats" @bind-Value="tagImMonat"
+                                 Min="1" Max="@TaktPruefung.SpaetesterTagImMonat" Class="mb-3"
+                                 HelperText="1 bis 28 – so gibt es den Tag in jedem Monat."
+                                 UserAttributes="@(new() { ["name"] = "tagImMonat" })" />
+            }
+
+            @if (haeufigkeit == Haeufigkeit.STUENDLICH)
+            {
+                <MudSelect T="int" Variant="Variant.Outlined" Label="Alle wie viele Stunden" @bind-Value="intervallStunden" Class="mb-3"
+                           HelperText="Gezählt ab Mitternacht."
+                           UserAttributes="@(new() { ["name"] = "intervallStunden" })">
+                    @foreach (var stunden in TaktPruefung.ErlaubteStunden)
+                    {
+                        <MudSelectItem Value="@stunden">@(stunden == 1 ? "Jede Stunde" : $"Alle {stunden} Stunden")</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            else
+            {
+                @* Bewusst ein Textfeld und kein Zeitfeld (type="time"): Dessen Wert ist waehrend des Tippens leer, sobald nur
+                   ein Teil (etwa die Stunde) geaendert ist. Blazor schrieb dieses Leer zurueck und loeschte damit die
+                   halbe Eingabe - jede Aenderung endete in "Bitte eine Uhrzeit eintragen". Wie bei den Probenreihen
+                   zeigt der Platzhalter die erwartete Form. *@
+                <MudTextField T="string" Variant="Variant.Outlined" Label="Um wie viel Uhr (Stunde:Minute)" Placeholder="07:00"
+                              @bind-Value="uhrzeitText" Class="mb-3" Required="true" RequiredError="Uhrzeit ist erforderlich"
+                              UserAttributes="@(new() { ["name"] = "uhrzeit" })" />
+            }
+
+            @* Die Prüfung steht hier und nicht erst nach dem Speichern: Sie läuft beim Verlassen des Feldes bzw. bei
+               jeder Auswahl, nicht bei jedem Tastendruck. *@
+            @if (Pruefung is { } hinweis)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" role="alert" Class="mb-3">@hinweis</MudAlert>
+            }
+            else
+            {
+                <MudText Typo="Typo.body1" Class="fs-zeitplansatz mb-2">@Satz</MudText>
+            }
+        </Feldgruppe>
+
+        @if (aufgabe is { Optionen.Count: > 0 })
+        {
+            <Feldgruppe Titel="Einstellungen dieses Laufs">
+                @foreach (var eintrag in aufgabe.Optionen)
+                {
+                    var option = eintrag.Option;
+                    var kennung = option.Schluessel;
+                    @if (option.Art == LaufOptionArt.SCHALTER)
+                    {
+                        <MudCheckBox T="bool" Value="@(optionswerte[kennung] == 1)" ValueChanged="@(an => optionswerte[kennung] = an ? 1 : 0)"
+                                     Label="@option.Bezeichnung" Dense="true"
+                                     UserAttributes="@(new() { ["name"] = $"option-{kennung}" })" />
+                        <MudText Typo="Typo.body2" Class="mb-3">@option.Beschreibung</MudText>
+                    }
+                    else
+                    {
+                        @* Geprüft wird beim Verlassen des Feldes, nicht bei jedem Tastendruck: MudNumericField gibt den Wert erst
+                           dann zurück. Die Schrift mobil mindestens 16 px kommt wie bei den übrigen Feldern aus dem Stylesheet. *@
+                        <MudNumericField T="int" Variant="Variant.Outlined" Label="@Etikett(option)" Class="mb-3"
+                                         Value="@optionswerte[kennung]" ValueChanged="@(wert => optionswerte[kennung] = wert)"
+                                         Min="@option.Minimum" Max="@option.Maximum" HelperText="@option.Beschreibung"
+                                         UserAttributes="@(new() { ["name"] = $"option-{kennung}" })" />
+                    }
+                }
+
+                @if (OptionenFehler is { } optionenHinweis)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" role="alert" Class="mb-3">@optionenHinweis</MudAlert>
+                }
+            </Feldgruppe>
+        }
+    </FormularSeite>
+</Ladezustand>

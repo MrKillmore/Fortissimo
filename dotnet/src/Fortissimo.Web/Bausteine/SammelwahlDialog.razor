@@ -1,0 +1,27 @@
+@* Die Rueckfrage mit EINER Auswahl - das Gegenstueck zu `RueckfrageDialog` fuer den Fall,
+   dass die Bestaetigung noch einen Wert braucht.
+
+   Gebraucht seit dem 2026-09-20 von der Mehrfachauswahl im Dateibrowser ("es waere super,
+   wenn man mehrere Saetze markieren koennte, um die Kategorie fuer mehrere Eintraege
+   anzupassen"). Absichtlich allgemein gehalten - ein Wert aus einem Nachschlagewerk fuer
+   eine Menge markierter Zeilen ist kein Sonderfall der Dateien, und der naechste Fall
+   (Register, Terminart) braucht dann keinen zweiten Dialog.
+
+   NICHT zerstoererisch: Eine Umsortierung laesst sich rueckgaengig machen, indem man die
+   alte Kategorie wieder setzt. Der rote Knopf gehoert dem Loeschen, sonst verliert er
+   seine Aussage. *@
+<FormularDialog Speichern="@Ausfuehren" Class="fs-sammelwahl" SpeichernText="@KnopfText"
+                Pflichtfelder="@(new[] { gewaehlt?.ToString() })">
+    <MudText>@Frage</MudText>
+    @* Der Abstand steht am Umschlag, nicht am Feld: `Auswahlfeld` nimmt keine CSS-Klasse
+       entgegen, und ihm eine nur fuer diesen Dialog zu geben hiesse, einen Baustein fuer
+       einen Rufort zu aendern. *@
+    <div class="mt-4">
+        <Auswahlfeld Label="@Beschriftung" Name="sammelwahl" Eintraege="@Eintraege" Wert="@gewaehlt"
+                     WertChanged="@(w => gewaehlt = w)" Pflicht="true" />
+    </div>
+    @if (fehler is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" Class="mt-3">@fehler</MudAlert>
+    }
+</FormularDialog>

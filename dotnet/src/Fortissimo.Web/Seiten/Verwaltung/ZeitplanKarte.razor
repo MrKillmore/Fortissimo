@@ -1,0 +1,68 @@
+@using Fortissimo.Web.Common
+
+@* Ein Lauf als Karte: Name und Schalter oben, dann was er tut, wann er läuft, wann zuletzt und wann als Nächstes.
+   Der Schalter ist ein echtes Bedienelement mit Beschriftung "Aktiviert" - der Zustand steht nicht allein in der
+   Farbe. *@
+<Flaeche>
+    <div class="d-flex justify-space-between align-center flex-wrap gap-2">
+        <MudText Typo="Typo.h6" HtmlTag="h2">@Aufgabe.Bezeichnung</MudText>
+        <MudSwitch T="bool" Value="@Aufgabe.Aktiv" ValueChanged="@OnAktiv" Disabled="@Beschaeftigt"
+                   Label="Aktiviert" Color="Color.Primary" aria-label="@($"{Aufgabe.Bezeichnung} aktiviert")" />
+    </div>
+
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@Aufgabe.Beschreibung</MudText>
+
+    <MudText Typo="Typo.body1" Class="fs-zeitplansatz">
+        @Aufgabe.Satz
+        @if (!Aufgabe.IstStandard)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Inline="true"> · geändert</MudText>
+        }
+    </MudText>
+
+    <MudText Typo="Typo.body2" Class="mt-1 fs-naechster-lauf">
+        @if (!Aufgabe.Aktiv)
+        {
+            <span>Deaktiviert – läuft nur auf Knopfdruck.</span>
+        }
+        else if (Aufgabe.NaechsterLauf is { } naechster)
+        {
+            <span>Nächster Lauf: @Anzeige.ZeitpunktMitUhrzeit(naechster)</span>
+        }
+    </MudText>
+
+    <MudText Typo="Typo.body2" Class="mt-1 fs-letzter-lauf">
+        @if (Aufgabe.Laeuft)
+        {
+            <span>Läuft gerade …</span>
+        }
+        else if (Aufgabe.LetzterLauf is { } letzter)
+        {
+            <span class="@(Aufgabe.LetzterLaufErfolgreich == false ? "fs-lauf-fehler" : null)">
+                Zuletzt: @Anzeige.ZeitpunktMitUhrzeit(letzter) –
+                @(Aufgabe.LetzterLaufErfolgreich == false ? "fehlgeschlagen" : "erfolgreich")@(string.IsNullOrWhiteSpace(Aufgabe.LetzteMeldung) ? "" : $": {Aufgabe.LetzteMeldung}")
+            </span>
+        }
+        else
+        {
+            <span>Bisher noch nicht gelaufen.</span>
+        }
+    </MudText>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="@($"/zeitplan/{Aufgabe.Schluessel}/bearbeiten")">Ändern</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Disabled="@(Beschaeftigt || Aufgabe.Laeuft)"
+                   OnClick="@OnAusfuehren">Jetzt ausführen</MudButton>
+    </div>
+</Flaeche>
+
+@code {
+    [Parameter, EditorRequired] public Fortissimo.Shared.Zeitplaene.ZeitplanAufgabeDto Aufgabe { get; set; } = null!;
+
+    /// Ein Speichern oder Ausführen dieses Laufs ist unterwegs: Schalter und Knopf sind gesperrt.
+    [Parameter] public bool Beschaeftigt { get; set; }
+
+    [Parameter] public EventCallback<bool> OnAktiv { get; set; }
+
+    [Parameter] public EventCallback OnAusfuehren { get; set; }
+}

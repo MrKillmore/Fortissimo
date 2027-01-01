@@ -1,0 +1,46 @@
+@* Die Formularfelder des Musikstuecks - einmal fuer Anlegen und Bearbeiten, wie
+   MitgliedFormFields.tsx es in der Vorlage fuer das Mitglied tut. `Stueck` null heisst
+   anlegen. *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/musikstuecke" Model="@this" Class="fs-musikstueck"
+               SpeichernText="@(Stueck is null ? "Anlegen" : "Speichern")"
+               Pflichtfelder="@(new[] { titel })">
+    <Feldgruppe Titel="Werk">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="titel" Label="Titel" Required="true" RequiredError="Titel ist erforderlich"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "titel" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="komponist" Label="Komponist" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "komponist" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="arrangeur" Label="Arrangeur" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "arrangeur" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="verlag" Label="Verlag" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "verlag" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Einordnung">
+        @* Unmittelbar ueber den beiden Auswahlfeldern, deren Listen fehlen - nicht am Fuss des
+           Formulars beim Speicherfehler. Ohne diese Meldung stuenden hier zwei leere
+           Klapplisten, und "Bitte eine Vortragsart auswählen." waere die einzige Rueckmeldung
+           eines Formulars, das gar nichts zur Auswahl anbietet. *@
+        @if (ladefehler is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@ladefehler</MudAlert>
+        }
+
+        <Auswahlfeld Label="Genre" Name="genre" Eintraege="@genres" @bind-Wert="genreId" />
+        <Auswahlfeld Label="Vortragsart" Name="vortragsart" Eintraege="@vortragsarten"
+                     @bind-Wert="vortragsartId" Pflicht="true" />
+
+        <MudCheckBox @bind-Value="repertoire" Label="Repertoire" Dense="true" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Musikalische Angaben" Class="mb-0">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="schwierigkeitsgrad" Label="Schwierigkeitsgrad (1–9)" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "schwierigkeitsgrad", ["inputmode"] = "numeric" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="dauerMinuten" Label="Dauer (Minuten)" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "dauer", ["inputmode"] = "numeric" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="taktart" Label="Taktart" HelperText="zum Beispiel 4/4" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "taktart" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="tonart" Label="Tonart" HelperText="zum Beispiel B-Dur" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "tonart" })" />
+    </Feldgruppe>
+
+</FormularSeite>

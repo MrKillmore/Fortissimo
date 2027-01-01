@@ -1,0 +1,25 @@
+@page "/probenreihen"
+
+<PageTitle>Probenplanung</PageTitle>
+
+<Seitenkopf Titel="Probenplanung"
+            Untertitel="Die regelmäßigen Proben: Wochentag, Uhrzeit, Ort" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    <Tabelle KeinInhaltText="Noch keine Probenreihen angelegt." T="ProbenreiheDto" SpeicherId="probenreihen" DruckTitel="Probenreihen" Items="@reihen" Spalten="@Spalten"
+             ZeileGewaehlt="@(r => Bearbeiten(r))">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Bearbeiten(null))">Neue Probenreihe</MudButton>
+        </Werkzeuge>
+
+        <Zeilenaktionen>
+            @* Der Verweis auf die Einzelproben - die Schuld, die Teilplan 4b an 4e
+               weitergereicht hat: Das Ziel entstand erst hier. Als Zeilenaktion, nicht
+               als Zeilenklick: Der Zeilenklick oeffnet weiter den Bearbeiten-Dialog, wie
+               an allen sechs Stammdatenseiten aus 4b. *@
+            <MudButton Size="Size.Small" Variant="Variant.Text" Class="fs-einzelproben"
+                       Href="@($"/probenreihen/{context.Id}")">Einzelproben</MudButton>
+        </Zeilenaktionen>
+    </Tabelle>
+</Ladezustand>

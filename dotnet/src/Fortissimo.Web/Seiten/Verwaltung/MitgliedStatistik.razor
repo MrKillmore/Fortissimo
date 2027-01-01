@@ -1,0 +1,72 @@
+@* Zusageverhalten eines Mitglieds, gemessen an den moeglichen Auftritten - den
+   durchgefuehrten Terminen, zu denen es angefragt war. Gegenstueck zu
+   components/MitgliedStatistik.tsx.
+
+   Die Jahresbalken sind bewusst KEINE `BalkenListe`: Der Baustein zeichnet eine Reihe je
+   Liste, hier liegen drei Reihen (moeglich / zugesagt / teilgenommen) uebereinander. Er
+   wird dafuer nicht erweitert - siehe die Begruendung in der Bausteinregel "kein Baustein
+   auf Vorrat"; die Rinne `fs-balken` ist geteilt, die Schichtung steht hier. *@
+@* `bilanz is null or { Moeglich: 0 }`, nicht nur das zweite: Antwortet der Endpunkt mit
+   JSON `null`, reicht der `!`-Operator in Api.MitgliedStatistik das durch - `Laeuft` waere
+   false, `Fehler` null, `Leer` false, und der `@@if (bilanz is { } b)`-Block darunter
+   rendert nichts. Der Reiter bliebe vollstaendig leer, ohne einen Satz dazu
+   (Befund B15 der Nachpruefung). *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(bilanz is null or { Moeglich: 0 })"
+             LeerText="Für dieses Mitglied liegen noch keine durchgeführten Termine mit Anfrage vor.">
+    @if (bilanz is { } b)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@b.Moeglich.ToString()" Beschriftung="Mögliche Auftritte"
+                      Hinweis="durchgeführte Termine mit Anfrage" />
+            <Kennzahl Wert="@b.Zugesagt.ToString()" Beschriftung="zugesagt" />
+            <Kennzahl Wert="@b.Teilgenommen.ToString()" Beschriftung="teilgenommen"
+                      Hinweis="@($"von {b.Durchgefuehrt} durchgeführten")" />
+            <Kennzahl Wert="@Prozent(b.ZusageQuote)" Beschriftung="Zusagequote" />
+            <Kennzahl Wert="@Prozent(b.TeilnahmeQuote)" Beschriftung="Teilnahmequote"
+                      Hinweis="gemessen an den durchgeführten" />
+            <Kennzahl Wert="@b.NichtErschienen.ToString()" Beschriftung="Nicht erschienen"
+                      Hinweis="trotz Zusage" />
+        </div>
+
+        <Flaeche Abstand="false">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Auftritte je Jahr</MudText>
+            @if (b.JeJahr.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Keine Daten vorhanden.</MudText>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var punkt in b.JeJahr)
+                    {
+                        <div class="fs-jahresbalken">
+                            <div class="d-flex justify-space-between gap-3">
+                                <MudText Typo="Typo.body2" Class="fs-balken-zahl">@punkt.Jahr</MudText>
+                                @* `fs-jahresbalken-werte`, NICHT `fs-balken-zahl`: Das hier ist ein ganzer
+                                   Satz, keine kurze Zahl - mit dem nowrap jener Klasse lief die Seite bei
+                                   400 px waagerecht ueber (Befund B1 der Handpruefung, Begruendung in
+                                   app.css). *@
+                                <MudText Typo="Typo.body2" Class="fs-jahresbalken-werte">
+                                    @punkt.Teilgenommen teilgenommen · @punkt.Zugesagt zugesagt · @punkt.Moeglich möglich
+                                </MudText>
+                            </div>
+                            @* Die volle Breite sind die moeglichen Auftritte DIESES Jahres -
+                               je Jahr eigens skaliert, damit die Quoten zweier Jahre
+                               vergleichbar sind. Die absoluten Zahlen stehen an der Linie. *@
+                            <div class="fs-balken" role="meter" aria-label="@($"Zusagen {punkt.Jahr}")"
+                                 aria-valuenow="@punkt.Zugesagt" aria-valuemin="0" aria-valuemax="@punkt.Moeglich">
+                                <div class="fs-jahresbalken-zugesagt" style="@($"width:{Anteil(punkt.Zugesagt, punkt.Moeglich)}%")"></div>
+                                <div class="fs-jahresbalken-teilgenommen" style="@($"width:{Anteil(punkt.Teilgenommen, punkt.Moeglich)}%")"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="d-flex gap-4 flex-wrap mt-3">
+                    <span class="fs-legende"><span class="fs-legende-farbe fs-jahresbalken-teilgenommen"></span>teilgenommen</span>
+                    <span class="fs-legende"><span class="fs-legende-farbe fs-jahresbalken-zugesagt"></span>zugesagt</span>
+                    <span class="fs-legende"><span class="fs-legende-farbe fs-legende-moeglich"></span>möglich</span>
+                </div>
+            }
+        </Flaeche>
+    }
+</Ladezustand>

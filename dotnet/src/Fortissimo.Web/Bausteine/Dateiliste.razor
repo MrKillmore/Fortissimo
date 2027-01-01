@@ -1,0 +1,144 @@
+@* Dateianhaenge einer Entitaet. Gegenstueck zu frontend/src/components/AttachmentList.tsx.
+
+   Das using ist nicht schmueckend: Die Wurzel-_Imports.razor fuehrt Fortissimo.Shared,
+   aber nicht Fortissimo.Shared.Dateianhaenge - ohne diese Zeile findet die Datei ihr
+   eigenes DTO nicht (CS0246 im generierten Code, nicht in der Datei). *@
+@using Fortissimo.Shared.Dateianhaenge
+
+@if (!NurLesen)
+{
+<div class="mb-4">
+    @* @ref nur fuer PruefzustandZuruecksetzen nach dem Hochladen - siehe Hochladen().
+       Fehlt: rot, solange keine Kategorie gewaehlt ist (V-06). *@
+    <Auswahlfeld @ref="kategoriefeld" Label="Kategorie" Name="kategorie" Eintraege="@kategorien"
+                 @bind-Wert="kategorieId" Pflicht="true" Fehlt="@KategorieFehlt" />
+    @* Das Ablagefeld ist das native <input type="file"> selbst (Hidden="false"): Es liegt per CSS
+       unsichtbar UEBER Rahmen und Text (app.css, fs-ablage). So oeffnet der Klick den Dialog, das
+       Ziehen und Ablegen ist das des Browsers, und Tastatur und Vorleseprogramm bedienen ein echtes
+       Dateifeld. Der CustomContent-Block traegt nur das Bild dazu; ohne ihn rendert MudFileUpload
+       seinen eigenen, englischen Knopf "Browse files" (Befund B4).
+
+       Die gewaehlten Dateien listet MudFileUpload selbst darunter auf, in einer eigenen Zeile. *@
+    @* @ref: Das Feld wird nach dem Hochladen ueber MudFileUpload.ResetAsync zurueckgesetzt. *@
+    @* Mehrere Dateien auf einmal (seit 4.2.3): T ist die Liste, und MaximumFileCount hebt die Vorgabe von 10
+       auf 50 an. AppendMultipleFiles: Nacheinander
+       hineingezogene oder gewaehlte Dateien sammeln sich, statt einander zu ersetzen; einzeln entfernt man sie
+       ueber das Kreuz am Namen. Ueber 50 weist MudBlazor mit eigenem Hinweis unter dem Feld ab. Gesperrt
+       waehrend des Hochladens: Was dann noch hinzukaeme, ginge beim Leeren am Ende stillschweigend verloren. *@
+    <MudFileUpload T="IReadOnlyList<IBrowserFile>" @ref="dateifeld" FilesChanged="@Gewaehlt" Hidden="false" Class="fs-ablage mb-3"
+                   MaximumFileCount="50" AppendMultipleFiles="true" Disabled="@laedtHoch"
+                   UserAttributes="@(new() { ["aria-label"] = "Datei auswählen", ["name"] = "datei" })">
+        <CustomContent>
+            <div class="fs-ablage-flaeche">
+                <MudIcon Icon="@Icons.Material.Filled.CloudUpload" />
+                <MudText Typo="Typo.body2">Dateien hierher ziehen oder klicken</MudText>
+            </div>
+        </CustomContent>
+    </MudFileUpload>
+    <div class="d-flex justify-end">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                   Disabled="@(auswahl.Count == 0 || kategorieId is null || laedtHoch)" OnClick="@Hochladen">
+            @(laedtHoch ? $"Lade hoch: {fortschritt} von {gesamt}" : "Hochladen")
+        </MudButton>
+    </div>
+</div>
+}
+
+@* showKategorieFilter aus AttachmentList.tsx - der Nachzug aus Teilplan 4c. Er steht
+   NUR dort, wo eine Liste lang genug wird, um ihn zu brauchen: an /dokumente (alle
+   freien Dateien des Vereins). Die sechs Dateireiter der Entitaeten setzen ihn nicht,
+   dort sind es selten mehr als eine Handvoll. *@
+@if (KategorieFilter)
+{
+    <Auswahlfeld Label="Nach Kategorie filtern" Name="kategoriefilter" Eintraege="@kategorien"
+                 Wert="@filterId" WertChanged="@FilterGewaehlt" Breite="18rem" />
+}
+
+@* `Leer` haengt an der UNGEFILTERTEN Liste: Wer filtert und nichts findet, bekommt den
+   Satz aus `Gefiltert.Count == 0` darunter, nicht den Leertext der Seite. Genau so haelt
+   es die Vorlage (`filterKategorieId && dateien.length > 0`). *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(dateien.Count == 0)"
+             LeerText="Noch keine Dateien vorhanden.">
+    @if (Gefiltert.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="fs-keine-treffer">
+            Keine Dateien in dieser Kategorie.
+        </MudText>
+    }
+    <MudList T="DateianhangDto" Dense="true">
+        @foreach (var d in Gefiltert)
+        {
+            var art = Dateiarten.Aus(d.Dateiname, d.MimeType);
+            <MudListItem T="DateianhangDto" Class="fs-dateizeile">
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    @* Der Klick auf den Namen tut das Naheliegendste: PDF anzeigen, Medien
+                       abspielen, alles andere herunterladen (Kommentar der Vorlage,
+                       AttachmentList.tsx). Bis Teilplan 4e lud er immer nur herunter -
+                       genau die Schuld, die 4c an 4e weitergereicht hat.
+
+                       Ein echtes <button>, kein MudText: MudButton Variant.Text ist ein
+                       <button> und damit - anders als ein MudLink ohne Href (Lehre 4 aus
+                       Plan 3) - per Tabulator erreichbar. `fs-dateiname` schaltet
+                       MudBlazors `text-transform: uppercase` an dieser einen Stelle ab
+                       (Begruendung in app.css): Ein Dateiname ist ein Eigenname -
+                       "Wegweiser D1-D2-D3.pdf" stand vorher als "WEGWEISER D1-D2-D3.PDF"
+                       da (Befund B3 der Handpruefung). *@
+                    <MudButton Variant="Variant.Text" Class="flex-grow-1 justify-start fs-dateiname"
+                               OnClick="@(() => Oeffnen(d, art))">@d.Dateiname</MudButton>
+                    @* Ein Testselektor auf diese Zeile lautet `div.fs-dateizeile`, NICHT
+                       `li.…`: `MudListItem` rendert trotz seines Namens ein
+                       `<div role="option">`. Der Satz steht seit 4c in DateilisteTests.cs. *@
+                    <MudText Typo="Typo.caption">@Dateigroesse.Text(d.GroesseBytes)</MudText>
+                    @* Bilder gehoeren zu "Anzeigen", nicht zu "Abspielen". Wichtig ist die Form der
+                       Bedingung: Sie zaehlt die Arten EINZELN auf - wer der Aufzaehlung `Dateiart`
+                       einen Wert hinzufuegt, muss deshalb HIER mitziehen, sonst bekommt die neue
+                       Art lautlos keinen Knopf. Genau das ist mit `Bild` passiert (Nutzer am
+                       2026-09-17: "bei logo.gif bekomme ich kein anzeigen button"). *@
+                    @if (art is Dateiart.Pdf or Dateiart.Bild)
+                    {
+                        <MudButton Variant="Variant.Text" Class="fs-anzeigen"
+                                   OnClick="@(() => DialogService.ZeigeVorschau(d))">Anzeigen</MudButton>
+                    }
+                    else if (art is Dateiart.Audio or Dateiart.Video)
+                    {
+                        <MudButton Variant="Variant.Text" Class="fs-abspielen"
+                                   OnClick="@(() => DialogService.ZeigeVorschau(d))">Abspielen</MudButton>
+                    }
+                    <MudButton Variant="Variant.Text" OnClick="@(() => Herunterladen(d))">Herunterladen</MudButton>
+                    @if (!NurLesen)
+                    {
+                    @* Befund B-02 gilt fuer BEIDE Dateilisten. Hier als eigener Knopf statt
+                       ueber den Zeilenklick: Der Dateiname IST hier schon ein Knopf (er
+                       oeffnet die Vorschau), eine Zeile mit zwei Bedeutungen waere eine
+                       Falle. *@
+                    <MudButton Variant="Variant.Text" Class="fs-bearbeiten"
+                               OnClick="@(() => Bearbeiten(d))">Bearbeiten</MudButton>
+                    @* Seit v3.1.0: Dieselbe Datei laesst sich an weitere Datensaetze
+                       haengen - die Rechnung ans Termin UND an den Kunden. *@
+                    <MudButton Variant="Variant.Text" Class="fs-verknuepfen"
+                               OnClick="@(() => Verknuepfen(d))">Verknüpfen</MudButton>
+                    <MudButton Variant="Variant.Text" Color="Color.Error"
+                               OnClick="@(() => Loeschen(d))">Löschen</MudButton>
+                    }
+                </div>
+
+                @* Wo diese Datei SONST noch haengt. Der eigene Datensatz steht nicht dabei -
+                   er ist die Seite, auf der man gerade ist. Jede Nennung laesst sich einzeln
+                   loesen; die Datei selbst bleibt dabei. *@
+                @if (Weitere(d) is { Count: > 0 } weitere)
+                {
+                    <div class="d-flex align-center gap-1 flex-wrap fs-weitere-verknuepfungen">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Hängt außerdem an:</MudText>
+                        @foreach (var v in weitere)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                     OnClose="@(NurLesen ? default : EventCallback.Factory.Create<MudChip<string>>(this, () => Loesen(d, v)))" CloseIcon="@Icons.Material.Filled.Close">
+                                @Bezeichnung(v)
+                            </MudChip>
+                        }
+                    </div>
+                }
+            </MudListItem>
+        }
+    </MudList>
+</Ladezustand>

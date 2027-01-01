@@ -1,0 +1,24 @@
+@inherits LayoutComponentBase
+
+@* Die Schale der Kontoseiten - sie waehlt die Navigation nach Rolle statt sie wegzulassen.
+
+   Vorher trugen diese Seiten `OeffentlichLayout`, also die schmale Schale von Anmeldung und
+   Passwortwechsel. Damit verschwand auf "Was ist neu" die Seitenleiste komplett und der
+   Benutzer stand ohne Rueckweg da (Befund B-11 des Nutzers vom 2026-09-13). Die frueher hier
+   notierte Begruendung - ein rollenabhaengiges Layout waere "eine zweite Navigationsmechanik
+   fuer eine einzige Seite" - hat der Nutzer verworfen; sie steht als widerlegt im Merker.
+
+   Eine zweite Mechanik ist es auch nicht: Beide Schalen gibt es bereits, und ein Layout ist
+   eine gewoehnliche Komponente mit einem Parameter `Body`. Hier wird nur ausgewaehlt, welche
+   von beiden ihn bekommt. *@
+@if (geklaert)
+{
+    @if (darfVerwalten)
+    {
+        <VerwaltungLayout Body="@Body" />
+    }
+    else
+    {
+        <MitgliedLayout Body="@Body" />
+    }
+}

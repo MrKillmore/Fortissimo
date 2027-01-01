@@ -1,0 +1,40 @@
+@page "/musikstuecke"
+
+<PageTitle>Notenarchiv</PageTitle>
+
+<Seitenkopf Titel="Notenarchiv" Untertitel="Musikstücke, Repertoire und Noten" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    @* `Vorauswahl`/`VorauswahlWiederhergestellt`: Ohne sie stand die Vorauswahl nach jedem
+       Ausflug in ein Stueck wieder auf "Alle Stuecke" - Suchtext, Seite und Sortierung
+       kamen zurueck, die Vorauswahl nicht (Nutzer am 2026-09-20, derselbe Befund wie auf
+       /dateien). Gemerkt wird der NAME des Aufzaehlungswerts, nicht seine Zahl: Ein Rest
+       im Sitzungsspeicher bleibt damit lesbar, auch wenn die Aufzaehlung einen Wert
+       dazubekommt. *@
+    <Tabelle KeinInhaltText="@LeerText" T="MusikstueckDto" SpeicherId="musikstuecke" Items="@Gefiltert" Spalten="@Spalten"
+             Kennung="@KennungVon" ZeileGewaehlt="@Oeffnen" DruckTitel="@Notenfilter.Beschriftung(auswahl)"
+             Vorauswahl="@auswahl.ToString()" VorauswahlWiederhergestellt="@VorauswahlSetzen">
+        @* Die Vorauswahl stand bis v3.1.17 in einer eigenen `Flaeche` mit `Feldgruppe`
+           ueber der Liste - ein Kasten mit Rahmen und Ueberschrift fuer zwei Schalter. Sie
+           grenzt die Liste ein und gehoert damit neben das Suchfeld, wie auf /mitglieder,
+           /dateien und /protokoll (Nutzer am 2026-09-16).
+
+           Dieselbe Machart wie dort: echte <button> mit aria-pressed statt MudChipSet - ein
+           Schalter, dessen Zustand nur an der Farbe haengt, ist fuer ein Vorleseprogramm
+           stumm. Die Zahl daneben sagt, wie gross die Gruppe ist, ohne dass man erst
+           umschalten muss.
+
+           "Repertoire" stand bis v3.1.16 nur als Spalte da: Wer wissen wollte, was der Zug
+           gerade spielt, musste danach sortieren und suchen. Bei ueber tausend Stuecken ist
+           das die haeufigste Frage ans Archiv. *@
+        <WerkzeugeLinks>
+            <Vorauswahl T="Notenauswahl" Werte="@Notenfilter.Reihenfolge" Wert="@auswahl"
+                        WertChanged="@(w => auswahl = w)" Text="@Notenfilter.Beschriftung"
+                        Zahl="@Anzahl" />
+        </WerkzeugeLinks>
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       Href="/musikstuecke/neu">Neues Musikstück</MudButton>
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

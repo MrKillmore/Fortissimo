@@ -1,0 +1,76 @@
+@page "/stammdaten"
+
+<PageTitle>Stammdaten</PageTitle>
+
+@* Der Knopf "Neuer Wert" steht hier und nicht in der Werkzeugleiste der Tabelle wie auf
+   den uebrigen Listenseiten: Diese Seite ist keine einzelne Liste, sondern ein Reiter je
+   Kategorie. Gibt es keine Kategorien, gibt es keinen Reiter und keine Tabelle - in der
+   Werkzeugleiste waere der Knopf dann gar nicht da, und genau dort soll er gesperrt
+   sichtbar bleiben. *@
+<Seitenkopf Titel="Stammdaten"
+            Untertitel="Die einfachen Referenzlisten: Anreden, Status, Größen, Kategorien">
+    <Aktionen>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   Disabled="@(Kategorie is null)" OnClick="@(() => Bearbeiten(null))">Neuer Wert</MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+@* Eine Seite, viele Kategorien - genau wie die Vorlage. Eine Portierung "eine Seite je
+   Kategorie" waere ein Strukturbruch: Die Kategorien stehen in der Datenbank, nicht im Code,
+   und eine neue Kategorie soll ohne Codeaenderung erscheinen.
+
+   Kleine Knoepfe statt MudTabs, wie in der Statistik (Bausteine/StatistikKopf): MudTabs
+   brauchte bei einem Dutzend Kategorien Blaetterknoepfe mit englischen Beschriftungen, die
+   sich von aussen nicht setzen lassen. Eine umbrechende Knopfreihe kommt ohne beides aus -
+   sie zeigt alle Kategorien auf einmal, statt sie hinter Pfeilen zu verstecken.
+
+   Echte Knoepfe und keine Verweise, anders als in der Statistik: Dort fuehrt jeder Bereich
+   auf eine eigene Route, hier bleibt man auf derselben Seite und wechselt nur die Liste.
+   `aria-pressed` ist deshalb die richtige Auszeichnung - `aria-current="page"` waere die
+   einer Navigation. *@
+@if (kategorien.Count == 0)
+{
+    <Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="true"
+                 LeerText="Noch keine Stammdaten-Kategorien vorhanden." />
+}
+else
+{
+    @* Die Knopfreihe steht FREI auf dem Untergrund, nicht in einer `Flaeche` mit
+       `Feldgruppe Titel="Kategorie"`. Bis v3.1.33 tat sie das - und war damit genau der
+       Kasten mit Rahmen und Ueberschrift, den der Nutzer am 2026-09-16 als
+       Platzverschwendung verworfen hat (Befund O-5).
+
+       In die Werkzeugleiste der Tabelle gehoert sie trotzdem nicht: Dort steht, was die
+       Liste EINGRENZT - ein Feld, ein Schalterpaar. Ein Dutzend Kategorieknoepfe neben
+       Suchfeld, Drucken und Spaltenauswahl waere unuebersichtlicher als der Kasten.
+
+       Sie ist eine REITERLEISTE, und fuer die gilt die Regel schon: "Frei auf dem
+       Untergrund bleiben nur Nicht-Inhalte ... die Reiterleiste" (19-frontend-referenz,
+       `Flaeche`). Genau so steht die Statistik-Reiterleiste da, die dieser Kommentar
+       weiter oben selbst als Vorbild nennt.
+
+       `role="group"` mit `aria-label` bleibt: Das trug bisher die `Feldgruppe`, und ohne
+       die Ansage waere die Reihe fuer ein Vorleseprogramm nur ein Dutzend Knoepfe ohne
+       Zusammenhang. Der Kasten faellt weg, seine Ansage nicht. *@
+    <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Kategorie">
+        @foreach (var (kategorie, index) in kategorien.Select((k, i) => (k, i)))
+        {
+            <MudButton Size="Size.Small"
+                       Variant="@(index == panelIndex ? Variant.Filled : Variant.Outlined)"
+                       Color="@(index == panelIndex ? Color.Primary : Color.Default)"
+                       OnClick="@(() => Wechseln(index))"
+                       UserAttributes="@(new Dictionary<string, object> { ["aria-pressed"] = index == panelIndex ? "true" : "false" })">
+                @kategorie.Label
+            </MudButton>
+        }
+    </div>
+
+    <Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+        @* Eine SpeicherId fuer alle Kategorien: Die Spalten sind ueberall dieselben drei, ein
+           Spaltenstand je Kategorie waere ein Dutzend Eintraege im Browserspeicher fuer dieselbe
+           Auswahl. Genauso haelt es die Vorlage. *@
+        <Tabelle T="StammdatenWertDto" SpeicherId="stammdaten" Items="@werte" Spalten="@Spalten"
+                 KeinInhaltText="Noch keine Werte in dieser Kategorie."
+                 ZeileGewaehlt="@(w => Bearbeiten(w))" DruckTitel="@DruckTitel" />
+    </Ladezustand>
+}

@@ -1,0 +1,52 @@
+@* Der Kopf jeder Verwaltungsseite: Wo bin ich, was ist das, was kann ich tun.
+   Vorlage: frontend/src/components/Seitenkopf.tsx.
+
+   Das <h1> gehoert hierher und nicht in die Seiten: Routes.razor setzt nach jedem
+   Seitenwechsel den Fokus auf "h1" (<FocusOnNavigate Selector="h1" />) - eine Seite ohne
+   h1 liesse den Fokus am alten Ort stehen.
+
+   Bewusst ohne Brotkrume und Statusmarken, die die TypeScript-Vorlage kennt: In Plan 4a
+   hat keine Seite einen Nutzer dafuer. Wer den ersten braucht, ergaenzt den Parameter dort
+   - ein Baustein auf Vorrat kam in Plan 3 schon einmal verbogen an.
+
+   Umbrechen statt schrumpfen (flex-wrap): Auf Telefonbreite stehen im Aktionsbereich
+   schnell drei Knoepfe, die sonst aus dem Bild liefen.
+
+   Eigene, umrandete Flaeche statt eines rahmenlosen <header>: Der Kopf soll sich vom
+   Untergrund abheben wie die Inhaltsflaechen darunter. Das Anlegen eines Datensatzes steht
+   NICHT mehr hier, sondern in der Werkzeugleiste der Tabelle (siehe Bausteine/Tabelle) -
+   dort, wo auch Drucken und Spaltenauswahl sitzen. In "Aktionen" bleibt, was die ganze
+   Seite betrifft: Loeschen auf einer Bearbeitungsseite etwa. *@
+<Flaeche>
+    <header class="d-flex justify-space-between align-center flex-wrap gap-4">
+        @* Untertitel NEBEN dem Titel, nicht darunter - auf Telefonbreite bricht er ueber
+           flex-wrap von selbst um. "align-baseline" statt "align-center" innerhalb der
+           Gruppe, damit Ueberschrift und Zusatz auf derselben Schriftlinie sitzen. *@
+        <div class="d-flex align-baseline flex-wrap gap-3" style="min-width: 0;">
+            <MudText Typo="Typo.h5" HtmlTag="h1" Class="mb-0">@Titel</MudText>
+            @if (Untertitel is not null)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@Untertitel</MudText>
+            }
+        </div>
+        @* `align-center` ist nicht schmueckend: Ohne es steht der Flexbehaelter auf
+           `align-items: stretch`, und jeder Knopf waechst auf die Hoehe des hoechsten
+           Nachbarn. Auf /termine, wo seit v3.1.16 auch Jahresfeld und Ansichtsumschalter
+           hier stehen, machte das aus "Neuer Termin" einen 60 px hohen Klotz neben 31 px
+           hohen Schaltern (im Browser nachgemessen; seine eigene Hoehe ist 37 px:
+           6 px Polsterung, 25 px Beschriftung, 6 px Polsterung). *@
+        @if (Aktionen is not null)
+        {
+            <div class="d-flex flex-wrap align-center gap-2">@Aktionen</div>
+        }
+    </header>
+</Flaeche>
+
+@code {
+    [Parameter, EditorRequired] public string Titel { get; set; } = null!;
+
+    [Parameter] public string? Untertitel { get; set; }
+
+    /// Rechts: die Handlungen zu dieser Seite.
+    [Parameter] public RenderFragment? Aktionen { get; set; }
+}

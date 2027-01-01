@@ -1,0 +1,52 @@
+@* Der Rahmen einer Rueckfrage: Titel, Inhalt und die beiden Aktionen, auf jeder Seite
+   gleich.
+
+   **Kein Formular benutzt ihn.** Bis v3.1.33 stand hier das Gegenteil - "Formulare oeffnen
+   ausschliesslich eigenstaendig ... dieser Dialog ist dafuer der einzige Weg". Der erste
+   Halbsatz gilt weiter, der zweite war seit v3.1.3 ueberholt: Seit der Nutzervorgabe vom
+   2026-09-15 sind ALLE achtzehn Formulare eigene Seiten und laufen ueber `FormularSeite`.
+   Einziger Aufrufer ist seither `RueckfrageDialog` (Befund O-13).
+
+   Der Baustein bleibt trotzdem, und nicht aus Bequemlichkeit: Die Rueckfrage braucht
+   genau das, was er kann - einen Ausloeser, eine Sperre gegen doppeltes Absenden und eine
+   Fehlerzeile im Dialog. Wer hier etwas aendert, aendert die Rueckfrage, kein Formular.
+
+   Korrekturrunde 2 zu Aufgabe 7: Das <EditForm> umschliesst jetzt den gesamten Dialog, nicht
+   nur ChildContent - der Speichern-Knopf in DialogActions ist dadurch ein echter Nachfahre
+   des <form>-Elements und loest als ButtonType.Submit dasselbe Submit-Ereignis aus wie eine
+   Eingabetaste in einem Eingabefeld aus ChildContent. Ein Klick auf den Knopf und ein
+   Absenden per Eingabetaste laufen damit ueber genau einen Pfad (SpeichernKlick) mit genau
+   einer Sperre (sendet) - siehe FormularDialog.razor.cs. Ein ChildContent ganz ohne
+   Eingabefelder (z. B. ein reiner Bestaetigungstext) funktioniert unveraendert: ein <form>
+   ohne Eingabefelder faellt optisch nicht auf und aendert nichts am Verhalten.
+
+   WICHTIG 9 der Abschlusspruefung, die "Titel-Falle": Ein eigenes TitleContent wie zuvor
+   verschluckt stillschweigend den Titel, der ueblicherweise ueber
+   "IDialogService.ShowAsync(titel, parameter)" uebergeben wird - MudDialog rendert diesen
+   Titel nur dann selbst, wenn kein eigenes TitleContent gesetzt ist. Deshalb hier kein
+   TitleContent mehr: MudDialog zeigt "ShowAsync(titel, ...)" von selbst im Kopf, und der
+   Parameter "Titel" verschwindet ersatzlos (siehe FormularDialog.razor.cs). Jede
+   Nutzungsstelle wird dadurch kuerzer, und die Falle ist nicht nur markiert, sondern weg. *@
+<EditForm Model="@Model" OnValidSubmit="@SpeichernKlick" class="@Class">
+    <MudDialog>
+        <DialogContent>
+            @ChildContent
+        </DialogContent>
+        <DialogActions>
+            <MudButton OnClick="@(() => MudDialog.Cancel())" Disabled="@sendet">Abbrechen</MudButton>
+            @* Gesperrt, nicht nur sendet: Ein leeres Pflichtfeld sperrt den Knopf, wie in der
+               Vorlage (disabled={!titel}) - siehe Bausteine/Pflichtfeld.cs. *@
+            @* Beschriftung und Farbe kommen von aussen (Befund B2 der Handpruefung): Eine
+               Loeschrueckfrage bestaetigte man vorher mit einem Knopf, auf dem "SPEICHERN"
+               stand. `FormularSeite` kennt `SpeichernText` seit jeher; hier fehlte er. *@
+            <MudButton Color="@(Zerstoererisch ? Color.Error : Color.Primary)" Variant="Variant.Filled"
+                       ButtonType="ButtonType.Submit" Disabled="@Gesperrt">
+                @if (sendet)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                }
+                @SpeichernText
+            </MudButton>
+        </DialogActions>
+    </MudDialog>
+</EditForm>

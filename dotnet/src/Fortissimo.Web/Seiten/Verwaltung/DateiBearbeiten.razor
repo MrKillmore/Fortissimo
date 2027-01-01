@@ -1,0 +1,16 @@
+@page "/dateien/{Id:int}/bearbeiten"
+
+@* Die Metadaten einer Datei - Name und Kategorie. Als eigene Seite statt als Dialog
+   (Vorgabe vom 2026-09-15). `zurueck` steht in der Adresse, weil die Dateiliste in einem
+   Dutzend Seiten steckt: Ohne diesen Weg landete man nach dem Speichern irgendwo. *@
+<PageTitle>@(anhang?.Dateiname ?? "Datei")</PageTitle>
+
+<Seitenkopf Titel="@(anhang?.Dateiname ?? "Datei")" Untertitel="Dateien" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(anhang is null)"
+             LeerText="Diese Datei gibt es nicht.">
+    @if (anhang is { } a)
+    {
+        <DateianhangFormular Anhang="@a" Kategorien="@kategorien" Zurueck="@Ziel" />
+    }
+</Ladezustand>

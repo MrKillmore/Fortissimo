@@ -1,0 +1,151 @@
+@* Soll und Ist der Besetzung eines Termins - je Instrumententyp und Stimme drei Zahlen aus
+   den Zusagen, seit v4.0.3 dazu die tatsaechliche Anwesenheit, daneben die Mindestanzahl
+   als Referenz.
+
+   Steht im Reiter "Stammdaten" DIREKT UNTER dem Formular, weil dort auch die
+   Mindestbesetzung eingegeben wird: Soll und Ist gehoeren nebeneinander.
+
+   Eine schlichte Tabelle, kein Diagramm - ausdrueckliche Entscheidung. Und gerechnet wird auf
+   dem Server (GET termine/{id}/besetzung): Die Instrumentenzuordnungen aller Mitglieder
+   liegen hier gar nicht vor, und sie herzuholen waere eine Liste ueber hundert Eintraege
+   fuer sechs Zahlen. *@
+<Flaeche Class="fs-besetzung">
+    <Feldgruppe Titel="Besetzung" Class="mb-0">
+        @* Der Ladefehler steht NEBEN dem Inhalt, nicht an seiner Stelle: Schlaegt ein
+           erneutes Laden fehl, bleiben die zuletzt bekannten Zahlen stehen. Muster
+           `taktfehler` aus NachrichtDetail. *@
+        @if (ladefehler is not null)
+        {
+            <Nachladefehler Meldung="@ladefehler" MitStand="@(besetzung is not null)" Class="mb-3" />
+        }
+
+        @if (besetzung is null)
+        {
+            @if (laeuft)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">Besetzung wird geladen …</MudText>
+            }
+        }
+        else if (besetzung.VortragsartId is null)
+        {
+            @* Kein Raten und kein Summieren ueber alle Vortragsarten: Ein Mitglied hat je
+               Vortragsart eine eigene Zuordnung und wuerde dabei mehrfach gezaehlt. Statt
+               falscher Zahlen steht hier im Klartext, was fehlt und wo es gesetzt wird. *@
+            <MudAlert Severity="Severity.Info" Class="fs-ohne-vortragsart">
+                Die Terminart dieses Termins hat keine Vortragsart. Ohne sie ist nicht bekannt,
+                welche Instrumentenzuordnung der Mitglieder hier gilt — die Besetzung lässt sich
+                deshalb nicht zählen. Die Vortragsart wird unter
+                <MudLink Href="/terminarten">Verwaltung → Terminarten</MudLink> an der Terminart
+                hinterlegt.
+            </MudAlert>
+        }
+        else if (besetzung.Zeilen.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                Für die Vortragsart „@besetzung.Vortragsart“ ist niemand zugeordnet, und für
+                diesen Termin ist keine Mindestbesetzung hinterlegt.
+            </MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="d-block mb-2">
+                Vortragsart „@besetzung.Vortragsart“ — gezählt werden die Mitglieder, die für
+                diese Vortragsart am jeweiligen Instrument zugeordnet sind und zu diesem Termin
+                gefragt wurden.
+            </MudText>
+
+            @* Eine ECHTE Tabelle statt Flex-Zeilen. Vorher stand die Beschriftung neben
+               ihrer Zahl ("Zugesagt 3 · Abgesagt 1 · …"); weil die Instrumentennamen
+               unterschiedlich lang sind, begann jede Zeile an einer anderen Stelle und die
+               Zahlen standen nirgends untereinander - "so flattern die Zahlen hin und her,
+               das kann man ja nicht lesen" (Nutzer). Die Beschriftung steht jetzt einmal
+               oben im Spaltenkopf, die Zelle traegt nur noch die Zahl.
+
+               Handgeschriebenes <table> statt MudTable: Es gibt nichts zu sortieren, nichts
+               zu durchsuchen und keine Spaltenwahl - MudTable braechte Werkzeugleiste und
+               Blaetterwerk mit, die hier nur im Weg stehen.
+
+               Bewusst schlicht: eine Linie unter dem Kopf, sonst keine Rahmen, keine
+               Zeilenlinien, kein farbiger Hintergrund. Die erste Fassung hatte all das und
+               dazu eine sechste Spalte; der Nutzer nannte sie "noch schlimmer als vorher"
+               und bat um "eine einfache tabelle". *@
+            <div class="fs-besetzung-rahmen">
+            <table class="fs-besetzung">
+                <thead>
+                    @* Die Zahlenspalten tragen Kurzkoepfe, damit die Spalten schmal bleiben und
+                       die Zahlen dicht am Instrumentennamen stehen. Das ausgeschriebene Wort
+                       geht nicht verloren - es steht in `title` und wird von Vorleseprogrammen
+                       genannt, ein Zeigegeraet zeigt es als Kurzhinweis. *@
+                    <tr>
+                        <th scope="col">Instrument</th>
+                        <th scope="col" class="fs-besetzung-zahl" title="Zugesagt">Zu.</th>
+                        <th scope="col" class="fs-besetzung-zahl" title="Abgesagt">Ab.</th>
+                        <th scope="col" class="fs-besetzung-zahl" title="Nicht beantwortet">Offen</th>
+                        @* "Anw." steht zwischen dem Zusagestand und der Vorgabe: links, was
+                           die Leute GESAGT haben, hier, was tatsaechlich war, rechts, was
+                           noetig gewesen waere. Vor dem Termin steht ueberall 0 - das ist
+                           richtig so und braucht keinen Sonderfall (Nutzer am 2026-09-20). *@
+                        <th scope="col" class="fs-besetzung-zahl" title="Tatsächlich anwesend">Anw.</th>
+                        <th scope="col" class="fs-besetzung-zahl" title="Mindestanzahl">Min.</th>
+                        <th scope="col" class="fs-besetzung-zahl" title="Gefragte insgesamt">Max.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var zeile in besetzung.Zeilen)
+                    {
+                        @* `Unterbesetzt` kommt aus dem gemeinsamen DTO (BesetzungZeileDto) - die
+                           Regel "weniger Zusagen als Mindestanzahl" steht damit an genau einer
+                           Stelle und nicht zweimal, hier und im Server. *@
+                        <tr class="@(zeile.Unterbesetzt ? "fs-unterbesetzt" : null)"
+                            data-zeile="@($"{zeile.InstrumententypId}-{zeile.Stimme}")">
+                            @* Das Wort "unterbesetzt" steht in der INSTRUMENTENSPALTE, nicht hinter
+                               den Zahlen: Die Spalte ist linksbuendig und ohnehin unterschiedlich
+                               lang, hier verschiebt der Zusatz also nichts. Die Rotfaerbung allein
+                               traegt die Aussage NICHT - wer keine Farbe unterscheidet, liest das
+                               Wort. *@
+                            <td>@zeile.Instrumententyp · @zeile.Stimme. Stimme@(zeile.Unterbesetzt ? " — unterbesetzt" : "")</td>
+                            <td class="fs-besetzung-zahl" data-zugesagt="@zeile.Zugesagt">@zeile.Zugesagt</td>
+                            <td class="fs-besetzung-zahl" data-abgesagt="@zeile.Abgesagt">@zeile.Abgesagt</td>
+                            <td class="fs-besetzung-zahl" data-offen="@zeile.NichtBeantwortet">@zeile.NichtBeantwortet</td>
+                            <td class="fs-besetzung-zahl" data-anwesend="@zeile.Anwesend">@zeile.Anwesend</td>
+                            @if (zeile.Mindestanzahl is { } mindest)
+                            {
+                                <td class="fs-besetzung-zahl" data-mindest="@mindest">@mindest</td>
+                            }
+                            else
+                            {
+                                @* Ein Gedankenstrich statt des Satzes "Keine Mindestanzahl": Der Satz
+                                   waere breiter als die ganze Spalte. Er geht trotzdem nicht verloren -
+                                   er steht unsichtbar daneben, sonst hoerte ein Vorleseprogramm nur
+                                   "Strich". *@
+                                <td class="fs-besetzung-zahl">
+                                    <span aria-hidden="true">–</span>
+                                    <span class="fs-nurvorlesen">Keine Mindestanzahl</span>
+                                </td>
+                            }
+                            <td class="fs-besetzung-zahl" data-moeglich="@zeile.Moeglich">@zeile.Moeglich</td>
+                        </tr>
+                    }
+                </tbody>
+                @* Die Summenzeile steht im `tfoot`, nicht als letzte `tbody`-Zeile: So wissen
+                   Vorleseprogramme, dass es eine Zusammenfassung ist und keine weitere Besetzung.
+
+                   Summiert wird ueber die Mindestanzahlen nur, wo eine hinterlegt ist - Zeilen
+                   ohne zaehlen als nichts und nicht als Null, sonst behauptete die Summe eine
+                   Vorgabe, die niemand gemacht hat. *@
+                <tfoot>
+                    <tr data-summe="">
+                        <td>Summe</td>
+                        <td class="fs-besetzung-zahl" data-summe-zugesagt="@summen.Zugesagt">@summen.Zugesagt</td>
+                        <td class="fs-besetzung-zahl" data-summe-abgesagt="@summen.Abgesagt">@summen.Abgesagt</td>
+                        <td class="fs-besetzung-zahl" data-summe-offen="@summen.NichtBeantwortet">@summen.NichtBeantwortet</td>
+                        <td class="fs-besetzung-zahl" data-summe-anwesend="@summen.Anwesend">@summen.Anwesend</td>
+                        <td class="fs-besetzung-zahl" data-summe-mindest="@summen.Mindestanzahl">@summen.Mindestanzahl</td>
+                        <td class="fs-besetzung-zahl" data-summe-moeglich="@summen.Moeglich">@summen.Moeglich</td>
+                    </tr>
+                </tfoot>
+            </table>
+            </div>
+        }
+    </Feldgruppe>
+</Flaeche>

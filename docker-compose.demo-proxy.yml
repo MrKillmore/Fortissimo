@@ -1,0 +1,47 @@
+# Der Proxy der echten Instanz bedient zusätzlich das Demosystem.
+#
+#   docker network create fortissimo-rand          # einmalig, vor beiden Stacks
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#                  -f docker-compose.demo-proxy.yml up -d
+#
+# Ohne dieses Overlay bleibt der Produktivstack genau wie bisher — eine Site, das
+# gewöhnliche `Caddyfile`, kein gemeinsames Netz. Das ist Absicht: Die Demo darf
+# den Betrieb der echten Instanz nicht zur Voraussetzung haben.
+#
+# Zwei Dinge ändert es:
+#
+#   * Der Proxy liest `Caddyfile.mit-demo` statt `Caddyfile` — dieselbe Site wie
+#     bisher, plus die des Demosystems, plus die Begründung, warum es keinen
+#     Catch-all gibt.
+#   * Er hängt zusätzlich im gemeinsamen Netz `fortissimo-rand` und erreicht dort
+#     das Demosystem unter dem Namen `demosystem`. Dahinter steht dessen eigener
+#     Proxy, der `/api/*` selbst abtrennt.
+#
+# In diesem Netz hängt vom Demo-Stack AUSSCHLIESSLICH dessen Proxy — nicht `web`
+# und `backend`. Der Grund und die Messung dazu stehen in
+# `docker-compose.demo.prod.yml`; kurz: Compose vergibt jedem Dienst zusätzlich
+# seinen Dienstnamen als Namen im Netz, und ein zweites `backend` würde hier das
+# echte überdecken.
+#
+# DEMO_SITE_ADDRESS gehört in dieselbe `.env` wie FQDN. Der DNS-Eintrag muss auf
+# dieselbe IP zeigen, bevor Caddy ein Zertifikat bekommt — sonst scheitert die
+# Anforderung bei Let's Encrypt, und fünf Fehlversuche je Domain und Woche sind
+# das Kontingent.
+
+services:
+  proxy:
+    environment:
+      DEMO_SITE_ADDRESS: ${DEMO_SITE_ADDRESS:?DEMO_SITE_ADDRESS muss in der .env stehen (z. B. demo.example.org)}
+    volumes:
+      - ./reverse-proxy/Caddyfile.mit-demo:/etc/caddy/Caddyfile
+    networks:
+      # `default` muss dabeistehen: Wer `networks` an einem Dienst setzt, ersetzt
+      # die Vorgabe — ohne diese Zeile verlöre der Proxy sein eigenes Projektnetz
+      # und fände `web` und `backend` der echten Instanz nicht mehr.
+      default:
+      rand:
+
+networks:
+  rand:
+    external: true
+    name: fortissimo-rand

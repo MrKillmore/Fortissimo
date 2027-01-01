@@ -1,0 +1,50 @@
+@page "/statistik/notenarchiv"
+
+@* Gegenstueck zu app/(verwaltung)/statistik/notenarchiv/page.tsx.
+
+   **Keine Eingrenzung nach Zeitraum oder Population** - der Endpunkt ist parameterlos,
+   und die Oberflaeche erfindet dafuer nichts (Entscheidung des Nutzers vom 2026-09-11).
+
+   Die Vorlage zeigt hier einen Ring und drei Balkenlisten (Schwierigkeitsgrad, Genre,
+   Vortragsart); eine Torte kommt auf keiner der sieben Statistik-Seiten vor. *@
+
+<PageTitle>Statistik: Notenarchiv</PageTitle>
+
+<StatistikKopf Aktiv="notenarchiv" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@d.Gesamtanzahl.ToString()" Beschriftung="Musikstücke" />
+            @* Der Hinweis ist die DIFFERENZ - fuer "nur im Archiv" gibt es kein eigenes
+               Feld. *@
+            <Kennzahl Wert="@d.RepertoireAnzahl.ToString()" Beschriftung="im Repertoire"
+                      Hinweis="@($"{NichtImRepertoire(d)} im Archiv")" />
+            <Kennzahl Wert="@d.GenreVerteilung.Count.ToString()" Beschriftung="Genres" />
+        </div>
+
+        <div class="fs-diagrammgitter mb-4">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Repertoire und Archiv" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Repertoire und Archiv</MudText>
+                <Ring Daten="@RepertoireUndArchiv(d)" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Schwierigkeitsgrad" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Schwierigkeitsgrad</MudText>
+                <BalkenListe Daten="@Diagrammrechnung.Aus(d.SchwierigkeitsgradVerteilung)"
+                             Farbklasse="fs-farbe-gut" />
+            </Flaeche>
+        </div>
+
+        <div class="fs-diagrammgitter">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Genre" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Genre</MudText>
+                <BalkenListe Daten="@Diagrammrechnung.Aus(d.GenreVerteilung)" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Vortragsart" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Vortragsart</MudText>
+                <BalkenListe Daten="@Diagrammrechnung.Aus(d.VortragsartVerteilung)" />
+            </Flaeche>
+        </div>
+    }
+</Ladezustand>

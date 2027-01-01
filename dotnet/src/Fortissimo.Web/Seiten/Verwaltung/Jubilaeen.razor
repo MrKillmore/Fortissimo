@@ -1,0 +1,13 @@
+@page "/mitglieder/jubilaeen"
+
+<PageTitle>Jubiläen</PageTitle>
+
+<Seitenkopf Titel="Jubiläen" Untertitel="@Untertitel" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(jubilaeen.Count == 0)"
+             LeerText="In diesem und im nächsten Jahr gibt es keine Jubiläen.">
+    @* Eine Tabelle für beide Jahre statt zweier Abschnitte: So lässt sich die ganze Liste in einem Zug
+       drucken (Knopf der Tabelle), und die Spalte "Jahr" trennt die beiden Gruppen. *@
+    <Tabelle T="JubilaeumDto" SpeicherId="jubilaeen" Items="@jubilaeen" Spalten="@Spalten"
+             Kennung="@KennungVon" ZeileGewaehlt="@Oeffnen" DruckTitel="Jubiläen" />
+</Ladezustand>

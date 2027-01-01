@@ -1,0 +1,59 @@
+@* Das Gegenstueck zu FormularDialog fuer Formulare, die eine eigene Route haben statt eines
+   Dialogs - dieselbe Regel ("Formulare oeffnen eigenstaendig, nie neben der Liste"), nur die
+   andere der beiden erlaubten Formen. Gebraucht wird sie dort, wo ein Formular fuer einen
+   Dialog zu gross ist: Musikstueck, Kunde, Mitglied.
+
+   Wie im Dialog gibt es genau einen Ausloeser (EditForm.OnValidSubmit, gleichgueltig ob per
+   Knopf oder Eingabetaste) und genau eine Sperre - siehe FormularSeite.razor.cs. *@
+@* Der Rueckweg steht OBEN, vor dem Formular (Nutzer am 2026-09-19: "alle Formulare
+   muessen den 'zurueck zur Liste' Pfeil bekommen"). Vorbild ist die Terminseite, die ihn
+   seit jeher traegt - dort war er noetig, weil der Seitenkopf keine Brotkrume mehr hat.
+   Dasselbe gilt fuer jedes andere Formular: Ohne ihn fuehrt aus einer Pflegemaske nur der
+   Zurueck-Knopf des Browsers oder das Menue.
+
+   Er steht HIER und nicht in jeder einzelnen Seite: zwoelf Formulare tragen ihn dadurch auf
+   einen Schlag, und er sitzt ueberall an derselben Stelle.
+
+   `Href` statt `OnClick` - Lehre 4 aus Plan 3: Nur ein echter Verweis ist per Tabulator
+   erreichbar und laesst sich in einem neuen Reiter oeffnen. *@
+@if (!string.IsNullOrWhiteSpace(Zurueck) && !OhneRueckweg)
+{
+    <MudButton Variant="Variant.Text" Href="@Zurueck" Class="fs-zur-liste mb-2"
+               StartIcon="@Icons.Material.Filled.ArrowBack">@RueckwegText</MudButton>
+}
+
+<EditForm Model="@Model" OnValidSubmit="@SpeichernKlick" class="@Class">
+    <Flaeche Abstand="false">
+        @ChildContent
+
+        @* Der Fehler des Speicherversuchs - an EINER Stelle, in EINER Form. Bis v3.1.26
+           schrieb jedes Formular ihn selbst: fuenfzehnmal dasselbe Dreizeilenmuster, elfmal
+           `mt-3` und dreimal `mb-3`, einmal am Kopf statt am Fuss, und `role="alert"` trug
+           genau eine der fuenfzehn Stellen (`EinzelprobeFormular`, dort ueber
+           `UserAttributes`). Ein Vorleseprogramm schwieg also in vierzehn von fuenfzehn
+           Formularen zu einem gescheiterten Speichern.
+
+           Er steht UEBER den Knoepfen, nicht darunter: Wer auf "Speichern" geklickt hat,
+           sieht dorthin, und der Satz gehoert in dieselbe Blickspur. *@
+        @if (Fehler?.Invoke() is { } meldung)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3" role="alert">@meldung</MudAlert>
+        }
+
+        <div class="d-flex gap-2 flex-wrap mt-4">
+            @* Gesperrt, nicht nur sendet: Ein leeres Pflichtfeld sperrt den Knopf, wie in der
+               Vorlage (disabled={!titel}) - siehe Bausteine/Pflichtfeld.cs. *@
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" ButtonType="ButtonType.Submit"
+                       Disabled="@Gesperrt">
+                @if (sendet)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                }
+                @SpeichernText
+            </MudButton>
+            @* Href statt OnClick: Lehre 4 aus Plan 3 - nur ein echter Verweis ist per
+               Tabulator erreichbar. Variant.Text, damit er nicht wie die Hauptaktion aussieht. *@
+            <MudButton Variant="Variant.Text" Href="@Zurueck" Disabled="@sendet">Abbrechen</MudButton>
+        </div>
+    </Flaeche>
+</EditForm>

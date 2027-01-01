@@ -1,0 +1,98 @@
+@* Die Zusagen eines Termins: anfragen, erzeugen, erinnern, abhaken, entfernen.
+   Gegenstueck zu components/ZusageList.tsx.
+
+   EINE `Tabelle` statt der <ul> der Vorlage - siehe "Entschiedene Punkte", Punkt 4: Bei
+   ueber hundert Mitgliedern ist die Suche nach einem Namen der haeufigste Handgriff, und
+   der Zusagen-Reiter des MITGLIEDS (Teilplan 4c) ist dieselbe Liste in der anderen
+   Richtung und ebenfalls eine Tabelle. Die Vorsortierung bleibt die der Vorlage; der
+   Benutzer kann danach nach jeder Spalte umsortieren. *@
+@* Unmittelbar UEBER dem Auswahlfeld, dessen Liste fehlt - und getrennt vom `fehler` des
+   Ladezustands, der die Zusagenliste traegt. Ohne diese Meldung bot "Musiker anfragen"
+   stumm nichts an, ohne dass irgendetwas sagte warum (Befund B5 der Modulpruefung; dieselbe
+   Bauform wie in TerminFormular und TerminNeu, fa39b85). Der uebrige Reiter - Haken, Status,
+   Entfernen, Erzeugen, Erinnern - bleibt davon unberuehrt. *@
+@if (mitgliederfehler is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3 fs-mitgliederfehler">@mitgliederfehler</MudAlert>
+}
+
+@* Diese sechs Bedienelemente stehen bewusst NICHT in der Werkzeugleiste der Tabelle,
+   obwohl die Regel seit v3.1.16 lautet "was mit der Liste geschieht, gehoert nach
+   `Werkzeuge`": Auswahlfeld, zwei Erzeugen-Knoepfe, Erinnern, Abhaken und Alle entfernen -
+   dazu der Zaehlertext - sprengen eine `MudToolBar`. Sie ist fuer eine Handvoll Elemente
+   gebaut, nicht fuer eine halbe Maske.
+
+   Es ist also eine Abweichung mit Grund, und der stand bis v3.1.33 nirgends (Befund O-5):
+   Wer die Seite das naechste Mal anfasst, sollte nicht erst messen muessen, warum sie
+   anders aussieht als /mitglieder. *@
+<div class="fs-eingabezeile mb-3">
+    <Auswahlfeld Label="Musiker anfragen" Name="musiker" Eintraege="@FreieMitglieder"
+                 @bind-Wert="anfrageMitgliedId" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mb-3 fs-zusage-anfragen"
+               Disabled="@(anfrageMitgliedId is null || laeuftAktion)" OnClick="@Anfragen">
+        Anfragen
+    </MudButton>
+</div>
+
+<div class="d-flex gap-2 flex-wrap align-center mb-4">
+    <MudButton Variant="Variant.Outlined" Class="fs-zusagen-spieler" Disabled="@laeuftAktion"
+               OnClick="@(() => Erzeugen(true))">
+        Zusagen für Spielterminteilnehmer erzeugen
+    </MudButton>
+    <MudButton Variant="Variant.Outlined" Class="fs-zusagen-alle" Disabled="@laeuftAktion"
+               OnClick="@(() => Erzeugen(false))">
+        Zusagen für alle Mitglieder erzeugen
+    </MudButton>
+    @if (Offene > 0)
+    {
+        @* "Läuft…" waehrend des Laufs, wie in der Vorlage (ZusageList.tsx:236). Ein
+           Erinnerungslauf verschickt Mails und dauert spuerbar; ein Knopf, der nur grau
+           wird, laesst offen, ob ueberhaupt etwas passiert (Befund S2-6). *@
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="fs-zusagen-erinnern"
+                   Disabled="@laeuftAktion" OnClick="@Erinnern">
+            @(erinnert ? "Läuft…" : $"{Offene} offene erinnern")
+        </MudButton>
+    }
+    @if (Zugesagte > 0)
+    {
+        <MudButton Variant="Variant.Outlined" Class="fs-zusagen-abhaken" Disabled="@laeuftAktion"
+                   OnClick="@ZugesagteAbhaken">
+            Zugesagte abhaken (@Zugesagte)
+        </MudButton>
+    }
+    @if (zusagen.Count > 0)
+    {
+        @* Eine reine Vorab-Information an ALLE mit Zusagesatz, unabhängig vom Antwortstand -
+           anders als "offene erinnern" (nur die Fälligen, mit Antwortlink). Eigene Seite statt
+           Dialog, weil der Vortext ein Formular ist; `Href` statt `OnClick` (Lehre 4 aus
+           Plan 3). Gesperrt während einer laufenden Aktion wie die Nachbarn. *@
+        <MudButton Variant="Variant.Outlined" Class="fs-zusagen-vorab" Disabled="@laeuftAktion"
+                   Href="@($"/termine/{TerminId}/vorabbenachrichtigung")">
+            Vorabbenachrichtigung senden
+        </MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" Class="fs-zusagen-alle-entfernen"
+                   Disabled="@laeuftAktion" OnClick="@AlleEntfernen">
+            Alle entfernen
+        </MudButton>
+        @* Zwei Zaehler, beide immer sichtbar. "y offen" steht in der Vorlage als Nebentext
+           der Karte (bearbeiten/page.tsx:406-413) und darf NICHT verschwinden, sobald y auf
+           0 faellt: Der Erinnerungsknopf oben zeigt die Zahl nur, SOLANGE sie groesser als
+           0 ist - genau im Augenblick des Erfolgs ("alle haben geantwortet") gaebe es sonst
+           gar keine Auskunft mehr (Befund S2-5 der Vorabpruefung). *@
+        <MudText Typo="Typo.body2" Class="mud-text-secondary fs-zusagen-stand">
+            @Zugesagte zugesagt · @Offene offen · @AnwesendeMitZusage von @zusagen.Count anwesend
+        </MudText>
+    }
+</div>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(zusagen.Count == 0)"
+             LeerText="Noch keine Musiker angefragt.">
+    @* OhneBlaettern: Wer die Anwesenheit abhakt, braucht alle Namen untereinander -
+       ein Seitenumbruch faellt dort genau in die Arbeit hinein. ZeilenKlasse traegt die
+       Zusagenfarben der Vorlage (zusageDarstellung.ts). Beide Parameter gibt es seit
+       Schritt 0 dieser Aufgabe; hier stehen ihre ersten Nutzer. *@
+    <Tabelle T="ZusageDto" SpeicherId="termin-zusagen" Items="@Sortiert" Spalten="@Spalten"
+             DruckTitel="Zusagen" DruckZiel="@(new Druckziel("Termin", TerminId, "diesen Termin"))"
+             Zeilenaktionen="@LoeschZelle"
+             ZeilenKlasse="@Zeilenklasse" OhneBlaettern="true" />
+</Ladezustand>

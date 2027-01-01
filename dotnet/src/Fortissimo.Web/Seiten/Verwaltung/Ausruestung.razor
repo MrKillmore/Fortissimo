@@ -1,0 +1,18 @@
+@page "/ausruestungsgegenstaende"
+
+<PageTitle>Ausrüstung</PageTitle>
+
+<Seitenkopf Titel="Ausrüstung"
+            Untertitel="Instrumente, Uniformteile und Zubehör: Bestand, Ausgabe, Ausmusterung" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    @* DruckTitel: Die Ausruestungsliste liegt bei der Inventur auf dem Tisch - die Vorlage
+       druckt sie ebenfalls (Aufgabe 6). *@
+    <Tabelle KeinInhaltText="Noch keine Ausrüstungsgegenstände angelegt." T="AusruestungsgegenstandDto" SpeicherId="ausruestung" Items="@stuecke" Spalten="@Spalten"
+             ZeileGewaehlt="@(s => Bearbeiten(s))" DruckTitel="Ausrüstung">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Bearbeiten(null))">Neuer Gegenstand</MudButton>
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

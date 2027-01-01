@@ -1,0 +1,56 @@
+@page "/mitglieder"
+
+<PageTitle>Mitglieder</PageTitle>
+
+<Seitenkopf Titel="Mitglieder" Untertitel="Das Verzeichnis des Zuges" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    @* `Vorauswahl` und `VorauswahlWiederhergestellt`: Die Tabelle merkt sich Suche, Seite
+       und Sortierung selbst - welche Gruppe oben ausgewaehlt ist, weiss nur diese Seite.
+       Ohne die beiden Zeilen kaeme man von einem Mitglied zurueck auf Seite 3 einer
+       Auswahl, die inzwischen wieder "Aktive" heisst. *@
+    <Tabelle KeinInhaltText="Keine Mitglieder in dieser Auswahl." T="MitgliedDto" SpeicherId="mitglieder" Items="@Gefiltert" Spalten="@Spalten"
+             Kennung="@KennungVon" ZeileGewaehlt="@Oeffnen" DruckTitel="Mitglieder"
+             Vorauswahl="@Vorauswahltext" VorauswahlWiederhergestellt="@VorauswahlSetzen">
+        @* Die Vorauswahl stand bis v3.1.16 in einer eigenen `Flaeche` mit `Feldgruppe`
+           ueber der Liste - ein ganzer Kasten mit Rahmen und Ueberschrift "Auswahl" fuer
+           vier Schalter. Der Nutzer hat ihn am 2026-09-16 als Platzverschwendung verworfen.
+
+           **Links, nicht rechts** (seit v3.1.17): Bis dahin stand die Gruppe in
+           `Werkzeuge`, also HINTER dem Spacer, und ein Trenner schied sie vom Anlegen-Knopf.
+           Bei 1400 px sah das aus wie hier, weil ohnehin kein Platz uebrig blieb - auf einem
+           breiteren Schirm waere sie nach rechts gewandert, waehrend dieselbe Gruppe auf
+           /musikstuecke, /dateien und /protokoll links beim Suchfeld steht. Derselbe Slot
+           heisst: dieselbe Stelle, auf jeder Breite.
+
+           Echte <button> mit aria-pressed statt MudChipSet: Ein Schalter, dessen Zustand nur
+           an der Farbe haengt, ist fuer ein Vorleseprogramm stumm - aria-pressed sagt ihn an.
+           Die Zahl daneben ersetzt das Durchklicken auf der Suche nach der Gruppengroesse. *@
+        <WerkzeugeLinks>
+            @* Nur noch das Lookup, keine Schalterreihe mehr (Nutzer am 2026-09-19: "bei den
+               Mitgliedern möchte ich die Buttons für die Selektion nicht mehr"). Ein Feld
+               statt fünf Schaltern, und es wächst mit der Stammdatenliste mit.
+
+               "Alle" steht oben und ist damit die Vorauswahl - beim Öffnen der Seite steht
+               der ganze Bestand da, nicht eine Teilmenge, die man erst durchschaut. *@
+            <Auswahlfeld Label="Status" Name="mitgliedsstatus" InLeiste="true" MinBreite="170px"
+                         Eintraege="@Statuseintraege" Wert="@statusId" WertChanged="@StatusGewaehlt" />
+        </WerkzeugeLinks>
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       Href="/mitglieder/neu">Neues Mitglied</MudButton>
+            @* Die Jubiläenliste (5/10/25/50 Jahre) ist eine eigene Seite; ein Menüpunkt dafür hätte
+               "Mitglieder" zum Klapp-Titel gemacht und einen Klick mehr gekostet. *@
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Cake"
+                       Href="/mitglieder/jubilaeen">Jubiläen</MudButton>
+            @* Gedruckt wird die Menge, die gerade oben in der Auswahl steht - nicht der
+               ganze Bestand. Ohne Ziel: Ein Sammelblatt ueber mehrere Mitglieder gehoert
+               an keinen einzelnen Datensatz. *@
+            <StammblattKnopf Art="Stammblattart.Mitglieder" Ids="@(() => Gefiltert.Select(m => m.Id).ToList())" />
+            @* Die Ämterverteilung (Nutzer am 2026-09-19). Sie geht über den ganzen Bestand,
+               nicht über die gefilterte Liste - Begründung an `AemterZeilen`. *@
+            <DruckKnopf Titel="Ämterverteilung" Beschriftung="Ämter"
+                        Spalten="@AemterSpalten" Zeilen="@AemterZeilen" />
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

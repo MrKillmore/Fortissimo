@@ -1,0 +1,51 @@
+@using Fortissimo.Web.Common
+
+@* Eine Linie mit Flaeche darunter fuer Entwicklungen ueber die Zeit - Mitgliederzahl je
+   Jahr, Termine je Jahr. Gegenstueck zu components/diagramme/Verlauf.tsx.
+
+   Der letzte Punkt ist hervorgehoben: Bei einer Entwicklung interessiert zuerst, wo man
+   gerade steht (Kommentar der Vorlage).
+
+   `preserveAspectRatio="none"` mit fester Zeichenbreite von 600: Die Linie zieht sich auf
+   die Spaltenbreite, die Hoehe bleibt. Damit die STRICHE davon nicht mitverzerren, traegt
+   jede Linie `vector-effect="non-scaling-stroke"`.
+
+   **Jede gebrochene Koordinate geht ueber `Diagrammrechnung.Zahl`** (InvariantCulture) -
+   ein `points="0,126 300,65"` mit deutschem Komma als Dezimaltrennzeichen waere nicht nur
+   ungueltig, sondern doppeldeutig, weil das Komma dort schon X von Y trennt. *@
+@if (Punkte.Count == 0)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">Keine Daten vorhanden.</MudText>
+}
+else
+{
+    <div>
+        <svg viewBox="@($"0 0 {Breite} {Hoehe}")" preserveAspectRatio="none" role="img"
+             aria-label="@Beschreibung" class="fs-verlauf" style="@($"height:{Hoehe}px")">
+            @* Hilfslinien: geben dem Auge einen Bezug, ohne sich vorzudraengen. *@
+            @foreach (var anteil in Hilfslinien)
+            {
+                <line x1="0" x2="@Breite" y1="@Diagrammrechnung.Zahl(Hoehe * anteil)"
+                      y2="@Diagrammrechnung.Zahl(Hoehe * anteil)" class="fs-verlauf-hilfslinie"
+                      stroke-width="1" vector-effect="non-scaling-stroke"></line>
+            }
+            <polygon points="@Flaeche" class="@($"fs-verlauf-flaeche {Farbklasse}")"></polygon>
+            <polyline points="@Linie" fill="none" class="@($"fs-verlauf-linie {Farbklasse}")"
+                      stroke-width="2" stroke-linejoin="round" stroke-linecap="round"
+                      vector-effect="non-scaling-stroke"></polyline>
+            <circle cx="@Diagrammrechnung.Zahl(Letzter.X)" cy="@Diagrammrechnung.Zahl(Letzter.Y)" r="4"
+                    class="@($"fs-verlauf-punkt {Farbklasse}")" vector-effect="non-scaling-stroke"></circle>
+        </svg>
+
+        @* Die beiden Randbeschriftungen - mehr traegt die Vorlage auch nicht. Die
+           Einzelwerte stehen im aria-label und, wo es darauf ankommt, in einer
+           BalkenListe daneben. *@
+        <div class="d-flex justify-space-between mt-2">
+            <MudText Typo="Typo.caption" Class="fs-balken-zahl">@Punkte[0].Label</MudText>
+            @if (Punkte.Count > 1)
+            {
+                <MudText Typo="Typo.caption" Class="fs-balken-zahl">@Punkte[^1].Label</MudText>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,44 @@
+# Produktions-Overlay. Verwendung:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Voraussetzungen:
+#   - FQDN in der .env gesetzt (der oeffentliche Domainname, ohne Schema)
+#   - dieser Name zeigt per DNS auf diesen Server
+#   - die Ports 80 und 443 sind von aussen erreichbar (Port 80 braucht Caddy fuer die
+#     ACME-Pruefung, ohne ihn bekommst du kein Zertifikat)
+#   - SMTP_HOST zeigt auf den echten Relay-Dienst, nicht auf mailpit
+#
+# Mailpit haengt am Compose-Profil "dev" und laeuft hier ohnehin nicht mit, solange
+# "--profile dev" nicht angegeben wird.
+
+services:
+  proxy:
+    environment:
+      # Sobald hier ein Hostname statt ":80" steht, holt Caddy selbsttaetig ein
+      # Let's-Encrypt-Zertifikat und leitet HTTP auf HTTPS um.
+      # Das ":?" laesst den Start scheitern, wenn FQDN fehlt - besser ein klarer Abbruch
+      # als eine Installation, die still auf einer unerreichbaren Adresse lauscht.
+      SITE_ADDRESS: ${FQDN:?FQDN muss in der .env gesetzt sein (z. B. FQDN=fortissimo.verein.de)}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Ohne diese Volumes fordert Caddy nach jedem "up --build" neue Zertifikate an und
+      # laeuft in die Sperren von Let's Encrypt (fuenf Ausstellungen je Domain und Woche).
+      - caddy-data:/data
+      - caddy-config:/config
+      # Weitere Sites neben Fortissimo (siehe Ende des Caddyfile). Standard ist das
+      # leere Verzeichnis im Checkout; wer die Dateien ausserhalb pflegt - damit ein
+      # rsync mit --delete sie nicht wegraeumt -, setzt ZUSATZSEITEN_DIR in der .env.
+      - ${ZUSATZSEITEN_DIR:-./zusatzseiten}:/srv/zusatzseiten:ro
+
+  backend:
+    environment:
+      # Diese Adresse steht in den Links der Passwort-Reset-Mails. Bliebe hier der
+      # Entwicklungswert stehen, zeigten alle Links ins Leere.
+      APP_BASIS_URL: https://${FQDN:?FQDN muss in der .env gesetzt sein}
+
+volumes:
+  caddy-data:
+  caddy-config:

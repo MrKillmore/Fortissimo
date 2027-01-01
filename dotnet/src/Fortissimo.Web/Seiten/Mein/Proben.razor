@@ -1,0 +1,62 @@
+@page "/mein/proben"
+@attribute [Authorize]
+
+<PageTitle>Proben</PageTitle>
+
+<Seitenkopf Titel="Proben" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(proben.Count == 0)"
+             LeerText="Du bist aktuell keiner Probenreihe zugeordnet.">
+    @* Eine Karte je Reihe mit ihren Terminen darunter - seit dem 2026-09-15 koennen es
+       mehrere sein (Ausbilder proben in der Anfaenger- UND der Hauptprobe). Bei nur einer
+       Reihe sieht die Seite aus wie zuvor. *@
+    @* `Flaeche` statt MudCard: die EINE Flaechenform der Anwendung - MudCard war eine
+       zweite mit demselben Aussehen und eigenem Innenabstand. *@
+    @foreach (var reihe in proben)
+    {
+        <Flaeche>
+            <MudText Typo="Typo.h6">@reihe.Wert</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@Kopfzeile(reihe)</MudText>
+        </Flaeche>
+
+        @if (reihe.Einzelproben.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mb-4 mud-text-secondary">Keine anstehenden Termine.</MudText>
+        }
+
+        @foreach (var probe in reihe.Einzelproben)
+        {
+            var faelltAus = probe.Status == EinzelprobeStatus.AUSGEFALLEN;
+            <Flaeche>
+                <div class="d-flex justify-space-between align-baseline gap-2">
+                    <MudText Typo="Typo.body2" Color="@(faelltAus ? Color.Secondary : Color.Default)">
+                        @Anzeige.TagesdatumLang(probe.Datum)
+                    </MudText>
+                    @if (faelltAus)
+                    {
+                        <MudText Typo="Typo.subtitle2" Color="Color.Error">Fällt aus</MudText>
+                    }
+                </div>
+
+                @if (probe.AbweichenderProbenort is not null)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2">Abweichender Probenort: @probe.AbweichenderProbenort</MudText>
+                }
+                @if (probe.SonderausruestungsHinweis is not null)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2">Sonderausrüstung: @probe.SonderausruestungsHinweis</MudText>
+                }
+
+                @if (!string.IsNullOrEmpty(probe.Probenplan))
+                {
+                    <MudExpansionPanels Elevation="0" Class="mt-2">
+                        <MudExpansionPanel Text="Probenplan">
+                            @* white-space: pre-wrap erhaelt die Zeilenumbrueche des Probenplans. *@
+                            <MudText Typo="Typo.body2" Style="white-space: pre-wrap;">@probe.Probenplan</MudText>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                }
+            </Flaeche>
+        }
+    }
+</Ladezustand>

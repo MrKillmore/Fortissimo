@@ -1,0 +1,41 @@
+@page "/termine/neu"
+
+<PageTitle>Neuer Termin</PageTitle>
+
+<Seitenkopf Titel="Neuer Termin" Untertitel="Termine" />
+
+@* `FormularSeite` statt eines Dialogs: dieselbe Regel ("Formulare oeffnen eigenstaendig,
+   nie neben der Liste"), nur die andere der beiden erlaubten Formen - so wie bei Mitglied,
+   Musikstueck und Kunde. `Pflichtfelder` nimmt die WERTE, nicht die Namen; die Terminart
+   steht nicht darin, weil sie keine Zeichenkette ist, und wird unten von Hand geprueft. *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/termine" Model="@this" Class="fs-termin-neu"
+               SpeichernText="Anlegen" Pflichtfelder="@(new[] { bezeichnung, DatumAlsText })">
+    @* Editable="true" laesst die Eingabe auch tippen statt nur klicken - wie das
+       <input type="date"> der Vorlage. DateFormat fest auf die deutsche Schreibweise,
+       damit das getippte Datum unter jeder Umgebungskultur gleich gelesen wird. *@
+    <Feldgruppe Titel="Termin" Class="mb-0">
+    <MudDatePicker Variant="Variant.Outlined" @bind-Date="datum" Label="Datum" Required="true" RequiredError="Datum ist erforderlich"
+                   Editable="true" DateFormat="dd.MM.yyyy" Class="mb-3" Margin="Margin.Dense"
+                   UserAttributes="@(new() { ["name"] = "datum" })" />
+
+    <MudTextField Variant="Variant.Outlined" @bind-Value="bezeichnung" Label="Bezeichnung" Required="true"
+                  RequiredError="Bezeichnung ist erforderlich" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "bezeichnung" })" />
+
+    @* Unmittelbar UEBER dem Auswahlfeld, dessen Liste fehlt - nicht am Fuss beim
+       Speicherfehler, und getrennt von `fehler`, das `Speichern()` als Erstes leert.
+       Ohne diese Meldung stuende hier eine leere Klappliste, und "Bitte eine Terminart
+       auswählen." waere die einzige Rueckmeldung eines Formulars, das gar nichts zur
+       Auswahl anbietet - wortgleich zu MusikstueckFormular und MitgliedFormular
+       (Befund B3 der Nachpruefung von 4c, wieder aufgetreten als B1 der Modulpruefung
+       der Terminliste). *@
+    @if (ladefehler is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@ladefehler</MudAlert>
+    }
+
+    <Auswahlfeld Label="Terminart" Name="terminart" Eintraege="@Terminarten"
+                 @bind-Wert="terminartId" Pflicht="true" />
+    </Feldgruppe>
+
+</FormularSeite>

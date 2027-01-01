@@ -1,0 +1,64 @@
+@using Fortissimo.Web.Common
+
+@* Ring fuer Anteile an einem Ganzen - Geschlechterverteilung, Mitgliedsstatus.
+   Gegenstueck zu components/diagramme/Ring.tsx.
+
+   Nur fuer WENIGE Kategorien geeignet; bei mehr als fuenf wird aus dem Ring ein Farbsalat,
+   dann sind liegende Balken die bessere Wahl (Kommentar der Vorlage).
+
+   Rohes <svg>: MudBlazor 9.9 hat keine Diagrammkomponente, die ohne eigenes Theming
+   auskaeme, und die Vorlage zeichnet ebenfalls selbst. Als "unvermeidbar roh" im Plan
+   benannt. Die Zahlen stehen im Klartext in der Legende daneben - Zustand nie allein
+   ueber Farbe.
+
+   **Jede gebrochene Zahl geht ueber `Diagrammrechnung.Zahl`** (InvariantCulture): Die
+   Anwendung laeuft auf de-DE, und ein `stroke-dasharray="94,248 282,743"` waere
+   ungueltiges SVG. Die ganzen Zahlen (Groesse, Groesse/2) brauchen das nicht - `int`
+   traegt unter keiner Kultur ein Trennzeichen. *@
+@if (Summe == 0)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">Keine Daten vorhanden.</MudText>
+}
+else
+{
+    <div class="d-flex align-center gap-4 flex-wrap">
+        @* role="img" mit aria-label: Ohne die Auszeichnung waere der Ring fuer ein
+           Vorleseprogramm ein leerer Kasten. Der Text nennt jede Kategorie mit ihrem
+           Prozentwert - dieselbe Ueberlegung wie role="meter" an der BalkenListe. *@
+        <svg width="@Groesse" height="@Groesse" viewBox="@($"0 0 {Groesse} {Groesse}")"
+             role="img" aria-label="@Beschreibung">
+            @* -90 Grad gedreht: So beginnt das erste Segment oben statt rechts. *@
+            <g transform="@($"rotate(-90 {Groesse / 2} {Groesse / 2})")">
+                @for (var i = 0; i < Daten.Count; i++)
+                {
+                    var s = Segmente[i];
+                    @* `fs-strichfarbe-N`, NICHT eine Klasse, die auch `fill` setzt: `fill="none"`
+                       ist ein Praesentationsattribut, und jede CSS-Deklaration schlaegt es.
+                       Am 2026-09-12 im Browser gemessen (`getComputedStyle`): Mit einer
+                       Klasse, die `stroke` UND `fill` setzt, ergibt sich
+                       `fill: rgb(25,118,210)` - der Ring waere eine gefuellte SCHEIBE, in
+                       der die 16 px breiten Segmente untergehen, und kein bUnit-Test saehe
+                       es (Befund S2-4). Mit der Strichfamilie bleibt `fill: none`. *@
+                    <circle cx="@(Groesse / 2)" cy="@(Groesse / 2)" r="@Diagrammrechnung.Zahl(Radius)"
+                            fill="none" class="@($"fs-strichfarbe-{i % 8}")" stroke-width="16"
+                            stroke-dasharray="@($"{Diagrammrechnung.Zahl(s.Laenge)} {Diagrammrechnung.Zahl(Umfang - s.Laenge)}")"
+                            stroke-dashoffset="@Diagrammrechnung.Zahl(s.Versatz)"></circle>
+                }
+            </g>
+            <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="fs-ringmitte">@Summe</text>
+        </svg>
+
+        <ul class="fs-legendenliste">
+            @for (var i = 0; i < Daten.Count; i++)
+            {
+                @* Das Legendenkaestchen ist ein <span> und braucht einen HINTERGRUND, kein
+                   `fill` - deshalb die Fuellfamilie plus die Uebersetzungsregel in app.css. *@
+                <li class="fs-legende">
+                    <span class="@($"fs-legende-farbe fs-fuellfarbe-{i % 8}")"></span>
+                    <span>@Daten[i].Label</span>
+                    <span class="fs-balken-zahl">@Daten[i].Anzahl · @Diagrammrechnung.Prozent(Prozente[i]) %</span>
+                </li>
+            }
+        </ul>
+    </div>
+}

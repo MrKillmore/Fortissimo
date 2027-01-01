@@ -1,0 +1,66 @@
+@* Reiter als Knopfreihe, wie in der Statistik - der Nutzer hat diese Form fuer die ganze
+   Anwendung vorgegeben. Ersetzt MudTabs eins zu eins:
+
+       <Reiterleiste Beschriftung="Bereiche des Termins">
+           <Reiterblatt Text="Stammdaten">…</Reiterblatt>
+           <Reiterblatt Text="@($"Dateien ({anzahl})")">…</Reiterblatt>
+       </Reiterleiste>
+
+   Warum weg von MudTabs: Bei vielen Reitern (Mitglied hat fuenf, Stammdaten ein Dutzend
+   Kategorien) schob MudTabs sie hinter Blaetterknoepfe, deren Beschriftungen fuer
+   Vorleseprogramme englisch sind ("Scroll tabs left") und sich von aussen nicht setzen
+   lassen. Eine umbrechende Knopfreihe zeigt alle auf einmal und kommt ohne beides aus.
+
+   **Knoepfe sind nur das Aussehen, nicht die Bedeutung.** Die Auszeichnung bleibt die
+   einer Reiteransicht: tablist / tab / aria-selected / tabpanel. Ein `aria-pressed` waere
+   die eines Schalters - hier waehlt man aber eine von mehreren Ansichten, und ein
+   Vorleseprogramm soll "Reiter 2 von 5" ansagen koennen.
+
+   Nur das aktive Blatt rendert seinen Inhalt, wie MudTabs mit KeepPanelsAlive=false.
+   Faellt ein Blatt weg (der Abrechnungsreiter, wenn der Preis auf 0 sinkt), rutscht die
+   Auswahl auf das letzte vorhandene - dasselbe tat MudTabs von selbst. *@
+<CascadingValue Value="this" IsFixed="true">
+    @* Die Blaetter melden sich hier an und rendern selbst nichts - ihr Inhalt kommt
+       weiter unten, und zwar nur der des aktiven. *@
+    @ChildContent
+</CascadingValue>
+
+@if (blaetter.Count > 0)
+{
+    <div class="d-flex flex-wrap gap-2 mb-4" role="tablist" aria-label="@Beschriftung">
+        @foreach (var (blatt, index) in blaetter.Select((b, i) => (b, i)))
+        {
+            <MudButton Size="Size.Small"
+                       Variant="@(index == Gewaehlt ? Variant.Filled : Variant.Outlined)"
+                       Color="@(index == Gewaehlt ? Color.Primary : Color.Default)"
+                       OnClick="@(() => Waehle(index))"
+                       UserAttributes="@Auszeichnung(index)">
+                @blatt.Text
+            </MudButton>
+        }
+    </div>
+
+    @* tabindex="0": Reicht der Inhalt eines Blattes ueber den Schirm hinaus, muss er sich
+       auch mit der Tastatur rollen lassen - dafuer braucht der Bereich den Fokus. *@
+    @* **Das Blatt legt die weisse Flaeche, nicht sein Inhalt.** Vorher tat es jede
+       Komponente fuer sich - oder eben nicht: Statistik und Formulare standen auf Weiss,
+       Dateien, Zusagen und Zuordnungslisten direkt auf dem grauen Seitengrund. Dass das
+       auffiel, lag an den neuen Feldgruppen; der Unterschied war aber schon vorher da.
+
+       `OhneFlaeche` ist die Ausnahme fuer Inhalte, die ihre eigene mitbringen (jedes
+       `FormularSeite`, die Statistikkarten, die Vereinsdaten) - zwei Flaechen ineinander
+       ergaeben doppelten Schatten und doppelten Innenabstand. *@
+    <div role="tabpanel" tabindex="0" id="@($"{Kennung}-panel-{Gewaehlt}")"
+         aria-labelledby="@($"{Kennung}-tab-{Gewaehlt}")">
+        @if (blaetter[Gewaehlt].OhneFlaeche)
+        {
+            @blaetter[Gewaehlt].ChildContent
+        }
+        else
+        {
+            <Flaeche Abstand="false">
+                @blaetter[Gewaehlt].ChildContent
+            </Flaeche>
+        }
+    </div>
+}

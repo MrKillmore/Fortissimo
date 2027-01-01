@@ -1,0 +1,71 @@
+# Der Produktivserver, wenn das Demosystem daneben läuft.
+#
+# Beide Sites auf einer IP — das geht über den Namen, den der Client mitschickt:
+# bei HTTP im `Host:`-Header, bei HTTPS per SNI im TLS-Handshake, noch bevor das
+# Zertifikat gewählt wird. Caddy holt je Name ein eigenes Let's-Encrypt-Zertifikat.
+#
+# Eingehängt wird diese Datei von `docker-compose.demo-proxy.yml`; ohne dieses
+# Overlay bleibt es beim gewöhnlichen `Caddyfile` mit nur einer Site.
+#
+#   SITE_ADDRESS       die echte Instanz (aus FQDN, siehe docker-compose.prod.yml)
+#   DEMO_SITE_ADDRESS  das Demosystem, z. B. demo.example.org
+
+{$SITE_ADDRESS} {
+	# Sicherheitsheader wie im Caddyfile (V-03, V-04) - nur fuer die echte Instanz; das
+	# Demosystem setzt seine eigenen.
+	header {
+		Content-Security-Policy "frame-ancestors 'none'"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		X-Content-Type-Options "nosniff"
+		Strict-Transport-Security "max-age=86400"
+	}
+
+	handle_path /api/* {
+		reverse_proxy backend:3001
+	}
+
+	reverse_proxy web:80
+}
+
+# Das Demosystem ist ein eigener Compose-Stack mit eigenem Proxy. Hier wird alles
+# unverändert an dessen Proxy durchgereicht — er kennt seine eigenen `web` und
+# `backend` und trennt `/api/*` selbst ab. Deshalb hier KEIN `handle_path`: Der
+# Pfad muss so ankommen, wie der Browser ihn geschickt hat.
+#
+# `demosystem` ist der Alias des Demo-Proxys im gemeinsamen Netz `fortissimo-rand`
+# (siehe docker-compose.demo.prod.yml). Dass dort NUR er hängt und nicht die
+# Demo-Container selbst, ist keine Kosmetik: Sie hießen dort auch `backend` und
+# `web` und würden die echte Instanz überdecken — die Begründung mit der Messung
+# steht in docker-compose.demo.prod.yml.
+{$DEMO_SITE_ADDRESS} {
+	reverse_proxy demosystem:80
+}
+
+# Weitere Sites neben Fortissimo, z. B. die Vereinshomepage als statische Seite.
+# Jede Datei *.caddy in diesem Verzeichnis bringt ihre eigenen Site-Bloecke mit;
+# Caddy holt je Name ein eigenes Zertifikat. Ein Glob ohne Treffer ist erlaubt -
+# ohne Zusatzdateien verhaelt sich der Proxy genau wie bisher.
+# Eingehaengt aus ZUSATZSEITEN_DIR (docker-compose.prod.yml), schreibgeschuetzt.
+# Nach Aenderungen dort genuegt ein Neuladen, kein Neustart:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec proxy \
+#     caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+import /srv/zusatzseiten/*.caddy
+
+# BEWUSST KEIN Catch-all-Block für unbenannte Anfragen.
+#
+# Die Sorge, jemand könne über die nackte IP oder einen fremden Namen auf der
+# echten Instanz landen, trifft auf Caddy nicht zu: Anders als nginx, wo der erste
+# `server`-Block stillschweigend zum Default wird, reicht Caddy eine Anfrage ohne
+# passenden Namen an gar nichts weiter. Nachgemessen am 2026-09-18 mit zwei
+# benannten Blöcken:
+#
+#   Host: echt.example   -> die erste Site
+#   Host: demo.example   -> die zweite Site
+#   Host: fremd.example  -> HTTP 200, 0 Bytes
+#   ohne Host (per IP)   -> HTTP 200, 0 Bytes
+#
+# Ein eigener `:80`-Block, der das mit 404 oder `abort` beantwortet, sähe
+# aufgeräumter aus — er käme aber der automatischen HTTP-nach-HTTPS-Umleitung in
+# die Quere, die Caddy für die benannten Sites selbst einrichtet. Eine leere
+# Antwort ohne Weiterleitung ist das sichere Verhalten; hübscher wäre nur die
+# Fassade.

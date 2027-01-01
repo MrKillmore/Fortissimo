@@ -1,0 +1,32 @@
+@page "/dokumente"
+
+@* Die allgemeinen Dokumente des Vereins: alles, was an keiner Entitaet haengt.
+   Gegenstueck zu app/(verwaltung)/dokumente/page.tsx - dreizehn Zeilen, eine duenne
+   Huelle um die Anhangsliste. Genau so bleibt es hier: Seitenkopf plus Dateiliste ohne
+   EntityType/EntityId, und die Liste fragt daraufhin `dateianhaenge?nurFreie=true`.
+
+   **Seit v3.1.16 ist diese Seite das Hochladen** und nichts sonst. Sie hing bis dahin als
+   "Dateien" in der Seitenleiste, mit dem Dateibrowser als Unterpunkt darunter - und trug
+   einen Kategoriefilter, obwohl "der Hauptpunkt eigentlich der Datei-Upload" ist (Nutzer
+   am 2026-09-16). Der Filter ist damit weg: Wer SUCHT, geht in den Dateibrowser, der
+   ueber alle Dateien des Vereins geht; hier liegen die freien, und die sind so wenige,
+   dass ein Filter darueber nichts eingrenzt.
+
+   Erreichbar ueber den Hochladen-Knopf im Dateibrowser, nicht mehr ueber die
+   Seitenleiste. Daher auch der genauere Name: Ein zweiter Punkt "Dateien" neben dem
+   Dateibrowser sagte nicht, was ihn unterscheidet. *@
+
+<PageTitle>Dateien hochladen</PageTitle>
+
+<Seitenkopf Titel="Dateien hochladen"
+            Untertitel="Satzung, Formulare, Vordrucke — alles ohne Bezug zu einem einzelnen Datensatz" />
+
+@* In derselben Form wie jede andere Dateiliste der Anwendung: eine `Flaeche` mit einer
+   `Feldgruppe` darin. Vorher stand die Liste samt Hochlade- und Filterzeile frei auf dem
+   Seitenuntergrund - "Dateien ebenfalls, koennte auch Formular-Design haben" (Nutzer am
+   2026-09-15). *@
+<Flaeche>
+    <Feldgruppe Titel="Dateien" Class="mb-0">
+        <Dateiliste />
+    </Feldgruppe>
+</Flaeche>

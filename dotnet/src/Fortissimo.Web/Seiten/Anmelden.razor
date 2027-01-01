@@ -1,0 +1,73 @@
+@page "/anmelden"
+@layout OeffentlichLayout
+
+<PageTitle>Anmelden</PageTitle>
+
+@* Die Anmeldeseite als Karte, wie es das Gestaltungskonzept fuer das oeffentliche
+   Layout vorsieht ("zentrierte, schmale Karte", docs/konzept/11-design.md). Bis hierher
+   stand das Formular nackt auf dem Untergrund.
+
+   NUR hier und nicht im OeffentlichLayout: Dasselbe Layout traegt auch den
+   Aenderungsverlauf und die Seite "Diese Seite gibt es nicht" - eine Karte um jede von
+   ihnen waere eine Formatentscheidung fuer fremde Inhalte. *@
+<Flaeche Class="pa-6" Abstand="false">
+    @* Das Bild aus dotnet/images/LoginLogo.jpg (Marimbaphon mit einem gruenen Apfel), seit
+       2026-09-15 in Gebrauch - es lag schon als wwwroot/bilder/anmeldung.jpg im Baum,
+       wurde aber von keiner Seite geholt.
+
+       Als BAND und nicht in voller Hoehe: Die Vorlage ist 309x480 im Hochformat und wuerde
+       eine schmale Anmeldekarte ueberfahren. "object-fit: cover" schneidet zu, statt zu
+       verzerren; der Bildausschnitt sitzt ueber "object-position" auf dem Apfel.
+
+       alt="": Das Bild ist Schmuck und traegt keine Auskunft, die im Text fehlte. Ein
+       beschreibendes alt waere hier Laerm - ein Vorleseprogramm soll zur Anmeldung
+       kommen, nicht zum Obst. *@
+    <img src="bilder/anmeldung.jpg" alt="" class="fs-anmeldebild mb-5" />
+
+    @* Absender der Seite: Abzeichen und Name. Vorher stand auf der Anmeldeseite nirgends,
+       um welche Anwendung es ueberhaupt geht (Befund B-01, Teil 1). *@
+    <div class="d-flex align-center gap-3 mb-5">
+        <MudImage Src="bilder/fortissimo-48.png" Alt="" Width="40" Height="40" />
+        <MudText Typo="Typo.h6" HtmlTag="p" Class="mb-0">Fortissimo</MudText>
+    </div>
+
+    @* HtmlTag statt Tag: MudComponentBase.Tag ist object (fuer eigene Nutzdaten), das Element
+       selbst steuert HtmlTag - ohne die Korrektur bliebe die Ueberschrift ein <p> und
+       FocusOnNavigate (Routes.razor, Selector "h1") liefe ins Leere.
+
+       "Anmelden" bleibt die EINE h1 der Seite: Der Schriftzug darueber ist ein Absender,
+       keine Gliederungsebene - darum steht er als <p>. *@
+    <MudText Typo="Typo.h5" GutterBottom="true" HtmlTag="h1">Anmelden</MudText>
+
+<EditForm Model="@formular" OnValidSubmit="@Absenden">
+    <DataAnnotationsValidator />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="formular.Email" Label="E-Mail" InputType="InputType.Email"
+                  For="@(() => formular.Email)" Immediate="true" Class="mb-3"
+                  UserAttributes="@(new() { ["autocomplete"] = "username" })" />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="formular.Password" Label="Passwort" InputType="InputType.Password"
+                  For="@(() => formular.Password)" Class="mb-3"
+                  UserAttributes="@(new() { ["autocomplete"] = "current-password" })" />
+
+    @if (fehler is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" Class="mb-3">@fehler</MudAlert>
+    }
+
+    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+               FullWidth="true" Disabled="@laeuft">
+        @(laeuft ? "Wird geprüft …" : "Anmelden")
+    </MudButton>
+</EditForm>
+
+@* Seit Plan 5 gibt es die Seite (Seiten/Oeffentlich/PasswortVergessen.razor) - bis dahin
+   stand hier ein Hinweistext ohne Versprechen, weil ein Link auf eine fehlende Route bei
+   "Diese Seite gibt es nicht." geendet waere. Wie in der Vorlage (login/page.tsx) steht der
+   Weg jetzt direkt unter dem Formular.
+
+   Bewusst KEIN Link auf /changelog daneben: Die Verlaufsseite verlangt eine Anmeldung, und
+   die Vorlage zeigt die Versionszeile auf der Anmeldeseite deshalb ausdruecklich ohne Link
+   (VersionsHinweis mitLink={false}). *@
+<MudText Typo="Typo.body2" Class="mt-4">
+    <MudLink Href="/passwort-vergessen">Passwort vergessen?</MudLink>
+</MudText>
+</Flaeche>

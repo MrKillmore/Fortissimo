@@ -1,0 +1,39 @@
+@* Welche Instrumente ein Mitglied in welcher Vortragsart spielt. Gegenstueck zu
+   components/InstrumentenzuordnungList.tsx.
+
+   Das Anlegeformular steht ueber der Liste und nicht in einem eigenen Dialog. Das ist kein
+   Verstoss gegen "Formulare oeffnen eigenstaendig": Diese Vorgabe zielt auf das
+   HAUPTformular einer Seite und meint das Nebeneinander von Liste und Bearbeitungsformular
+   (mobile first). Eine Zeilen-Eingabe innerhalb eines bereits geoeffneten Bereichs ist
+   etwas anderes, und ein Dialog ueber dem Dialog waere eindeutig schlechter. Praezedenzfall
+   seit Teilplan 4b: TerminartDialog loest die Mindestbesetzung genauso - Auswahlfeld, zwei
+   Zahlenfelder, "Zeile hinzufuegen", alles im laufenden Formular. *@
+<EditForm Model="@this" OnValidSubmit="@Hinzufuegen" class="fs-zuordnung-neu">
+    <div class="fs-eingabezeile mb-4">
+        <Auswahlfeld Label="Vortragsart" Name="vortragsart" Eintraege="@FreieVortragsarten"
+                     Wert="@vortragsartId" WertChanged="@VortragsartGewaehlt" Pflicht="true" />
+        <Auswahlfeld Label="Instrumententyp" Name="instrumententyp" Eintraege="@PassendeTypen"
+                     @bind-Wert="instrumententypId" Pflicht="true" />
+        @* MudNumericField mit Min=1, nicht ein Textfeld mit eigener Pruefung: genau so loest
+           TerminartDialog (Teilplan 4b) dieselbe Stimme-Eingabe. Ein zweiter Weg fuer
+           dasselbe Feld waere eine Machart zu viel. *@
+        <MudNumericField Variant="Variant.Outlined" @bind-Value="stimme" Label="Stimme" Min="1" Margin="Margin.Dense"
+                         Class="mb-3" Style="max-width: 7rem;"
+                         UserAttributes="@(new() { ["name"] = "stimme" })" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit"
+                   Class="mb-3" Disabled="@(vortragsartId is null || instrumententypId is null)">
+            Hinzufügen
+        </MudButton>
+    </div>
+</EditForm>
+
+@if (fehlerNeu is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-3">@fehlerNeu</MudAlert>
+}
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(zuordnungen.Count == 0)"
+             LeerText="Noch keine Instrumentenzuordnungen vorhanden.">
+    <Zuordnungsliste T="InstrumentenzuordnungDto" Eintraege="@zuordnungen"
+                     Text="@Beschreibung" Entfernen="@Entfernen" />
+</Ladezustand>

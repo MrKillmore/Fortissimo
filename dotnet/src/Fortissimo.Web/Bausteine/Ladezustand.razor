@@ -1,0 +1,80 @@
+@* Ohne role="status"/aria-live waere weder ein Ladevorgang noch ein Ladefehler fuer ein
+   Vorleseprogramm bemerkbar. role="status" (implizit aria-live="polite") am Ladebalken
+   traegt zusaetzlich einen unsichtbaren Text (MudBlazors "mud-sr-only"-Klasse), weil ein
+   reiner Fortschrittsbalken selbst keinen vorlesbaren Inhalt hat. role="alert" (implizit
+   aria-live="assertive") am Fehlertext kommt ueber UserAttributes. *@
+@implements IDisposable
+@inject Ladeanzeige Anzeige
+
+@if (Laeuft)
+{
+    <div class="fs-laden my-4" role="status" aria-live="polite">
+        @* Das Fortissimo-Abzeichen dreht sich, solange Daten unterwegs sind - ein
+           Fortschrittsbalken sagt nicht, WORAUF man wartet. Das Bild traegt alt="", weil
+           der Satz daneben die Auskunft schon gibt; zweimal vorgelesen waere es Laerm.
+
+           Traegt die Kopfleiste die Drehung schon (Verwaltung), bleibt hier nur der Satz:
+           Zwei sich drehende Abzeichen auf einem Schirm sind eins zu viel. Im
+           Mitgliederbereich gibt es keine Kopfleiste - dort ist dieses Abzeichen die
+           einzige Anzeige und bleibt stehen. *@
+        @if (!LadenInKopfleiste)
+        {
+            <img src="bilder/fortissimo-48.png" alt="" width="40" height="40" class="fs-ladekreisel" />
+        }
+        <span class="fs-ladetext">Daten werden geladen …</span>
+    </div>
+}
+else if (Fehler is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="my-4">@Fehler</MudAlert>
+}
+else if (Leer)
+{
+    <MudText Typo="Typo.body2" Class="my-4 mud-text-secondary">@LeerText</MudText>
+    @AuchWennLeer
+}
+else
+{
+    @ChildContent
+    @AuchWennLeer
+}
+
+@code {
+    /// Setzt das `VerwaltungLayout` um den Inhalt herum. Ohne Layout mit Kopfleiste bleibt
+    /// der Wert false - der Vorgabewert eines nicht gefundenen Kaskadenwerts.
+    [CascadingParameter(Name = "LadenInKopfleiste")] private bool LadenInKopfleiste { get; set; }
+
+    [Parameter] public bool Laeuft { get; set; }
+    [Parameter] public string? Fehler { get; set; }
+    [Parameter] public bool Leer { get; set; }
+    [Parameter] public string LeerText { get; set; } = "Hier ist noch nichts.";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// Steht unter dem Inhalt - und bleibt stehen, wenn die Liste leer ist. Fuer
+    /// Bedienelemente, die NEBEN einer Liste wohnen, aber nicht zu ihr gehoeren: ein
+    /// Speichern-Knopf, ein Zaehler. Bei `Laeuft` und `Fehler` steht auch dieser Teil
+    /// nicht - waehrend geladen wird, gibt es nichts zu bedienen, und nach einem
+    /// Ladefehler ist unbekannt, worauf ein Knopf wirken wuerde.
+    [Parameter] public RenderFragment? AuchWennLeer { get; set; }
+
+    /// An- und abgemeldet wird beim WECHSEL, nicht bei jedem Rendern: `OnParametersSet`
+    /// laeuft bei jeder Aenderung an der Seite, auch wenn `Laeuft` dabei gleich bleibt.
+    /// `angemeldet` haelt fest, was dieser Ladezustand beim gemeinsamen Zaehler stehen hat.
+    private bool angemeldet;
+
+    protected override void OnParametersSet()
+    {
+        if (Laeuft == angemeldet) return;
+        if (Laeuft) Anzeige.Anmelden(); else Anzeige.Abmelden();
+        angemeldet = Laeuft;
+    }
+
+    /// Wer die Seite waehrend des Ladens verlaesst, nimmt seinen Eintrag mit - sonst bliebe
+    /// der Zaehler ueber null stehen und das Abzeichen drehte sich fuer immer.
+    public void Dispose()
+    {
+        if (!angemeldet) return;
+        Anzeige.Abmelden();
+        angemeldet = false;
+    }
+}

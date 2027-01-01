@@ -1,0 +1,26 @@
+@* Eine beschriftete Gruppe innerhalb eines Formulars: Ueberschrift mit Linie in der
+   Akzentfarbe, darunter die Felder - dieselbe Gliederung wie auf der Seite „Optionen"
+   (Nutzer am 2027-01-01; vorher ein gerahmter Kasten auf MudField-Basis).
+
+   `role="group"` mit `aria-label` ist nicht schmueckend: Es macht die Gruppe zum
+   vollwertigen Ersatz fuer `<fieldset><legend>`. Ein Vorleseprogramm sagt den Titel beim
+   Betreten an, sonst verloeren die Kaestchengruppen (Vortragsarten, Proben) ihre Ansage. *@
+<div class="@Klassen" role="group" aria-label="@Titel">
+    <Abschnittsueberschrift Titel="@Titel" />
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Gets or sets the heading of the group.</summary>
+    [Parameter, EditorRequired] public string Titel { get; set; } = "";
+
+    /// <summary>Gets or sets the fields of the group.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Gets or sets additional classes of the calling page.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Gets the classes of the group.</summary>
+    private string Klassen => string.Join(' ', new[] { "fs-feldgruppe", "mb-4", Class }
+        .Where(k => !string.IsNullOrEmpty(k)));
+}

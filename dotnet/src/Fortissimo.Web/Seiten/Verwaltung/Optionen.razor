@@ -1,0 +1,275 @@
+@page "/optionen"
+@page "/vereinsdaten"
+@using Fortissimo.Shared
+@using Fortissimo.Shared.Optionen
+
+@* Einstellungen, Briefkopf, Texte und Dateien des Vereins. /vereinsdaten ist die alte Adresse
+   dieser Seite und fuehrt weiter hierher.
+
+   KEIN [Authorize(Roles = ADMINISTRATOR)]: Die Verwaltung liest alles, aendern darf nur der
+   Administrator. Die Seite sperrt Felder und blendet Knoepfe aus; die Regel selbst haelt der
+   Server (403), und jede Speichermethode weist zusaetzlich am Eingang ab. *@
+
+<PageTitle>Optionen</PageTitle>
+
+<Seitenkopf Titel="Optionen"
+            Untertitel="Einstellungen, Vereinsdaten, Texte und Dateien des Vereins" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        @* Ein Fehler NACH dem ersten erfolgreichen Laden steht NEBEN dem Formular, nicht an
+           seiner Stelle: `Ladezustand` rendert seinen Fehlerzweig STATT des ChildContent,
+           ein `fehler` an dieser Stelle loeschte also das ausgefuellte Formular samt
+           ungespeicherter Eingaben, weil das Nachschlagen der Pflichtangaben nach einem
+           Speichern einmal danebenging. Gegenstueck zu `taktfehler` in NachrichtDetail und
+           `nachladefehler` in Einzelproben. *@
+        @if (nachladefehler is not null)
+        {
+            <Nachladefehler Meldung="@nachladefehler" />
+        }
+
+        @if (!istAdmin)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4 fs-nur-lesen">
+                Diese Angaben ändert der Administrator.
+            </MudText>
+        }
+
+        @* Nur das aktive Register rendert. *@
+        <Reiterleiste Beschriftung="Bereiche der Optionen">
+            <Reiterblatt Text="Vereinsdaten" OhneFlaeche="true">
+        @* Der Hinweis steht OBEN, nicht am Feld: Wer die Seite oeffnet, soll sofort sehen,
+           dass Rechnungen unvollstaendig hinausgehen - nicht erst beim Scrollen
+           (Kommentar der Vorlage).
+
+           Die ZAHL steht in der Kopfzeile des Blocks (Befund S3-5): Die Vorlage traegt im
+           Seitenkopf zusaetzlich eine StatusMarke "N Pflichtangaben fehlen"; die
+           Information kommt zurueck, die Form folgt der 4c-Entscheidung - Klartext statt
+           eines zweiten, farbigen Traegers. *@
+        @if (fehlend.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" role="alert" Class="mb-4 fs-pflichtangaben">
+                <strong class="fs-pflichtangaben-zahl">
+                    @(fehlend.Count == 1 ? "1 Pflichtangabe fehlt." : $"{fehlend.Count} Pflichtangaben fehlen.")
+                </strong>
+                <span class="d-block mt-1">Rechnungen sind ohne diese Angaben nicht ordnungsgemäß:</span>
+                <ul class="mt-1">
+                    @foreach (var f in fehlend)
+                    {
+                        <li>@f</li>
+                    }
+                </ul>
+                <MudText Typo="Typo.caption" Class="d-block mt-1">
+                    Was für euren Verein konkret gilt, klärt ihr am besten mit eurem Steuerberater.
+                </MudText>
+            </MudAlert>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Success" role="status" Class="mb-4 fs-pflichtangaben">
+                Rechnungsangaben vollständig
+            </MudAlert>
+        }
+
+                <EditForm Model="@this" OnValidSubmit="@BriefkopfSpeichern">
+                    <Abschnittsueberschrift Titel="Anschrift" />
+                    <Flaeche>
+                            @* KEIN Immediate="true" an diesem (oder irgendeinem) Feld: Es
+                               verdrahtet `oninput` STATT `onchange`, und damit liefe jede
+                               Testeingabe ueber `.Change(...)` ins Leere (in Aufgabe 3
+                               dieses Teilplans zwoelf Tests gekostet). Der Knopf sperrt
+                               auch ohne Immediate, sobald das Feld verlassen wird. *@
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="name" Label="Vereinsname" Required="true" Class="mb-3"
+                                          Disabled="@(!istAdmin)" UserAttributes="@(new() { ["name"] = "name" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="strasse" Label="Straße und Hausnummer" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "strasse" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="plz" Label="PLZ" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "plz" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="ort" Label="Ort" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "ort" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="telefon" Label="Telefon" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "telefon" })" />
+                            @* Ohne Formatpruefung, und das ist Absicht: `Email` traegt im
+                               UpdateVereinsdatenDto - anders als bei Mitglied und Kunde -
+                               KEIN [FeldEmailOderNull]. Eine Pruefung nur im Browser waere
+                               eine Zusicherung, die der Server nicht haelt. *@
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="email" Label="E-Mail" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "email" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="webseite" Label="Webseite" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "webseite" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="vertretenDurch" Label="Vertreten durch" Disabled="@(!istAdmin)"
+                                          UserAttributes="@(new() { ["name"] = "vertretenDurch" })" />
+                        </Flaeche>
+
+                    <Abschnittsueberschrift Titel="Steuer" />
+                    <Flaeche>
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="steuernummer" Label="Steuernummer" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "steuernummer" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="ustIdNr" Label="Umsatzsteuer-Identifikationsnummer" Class="mb-3"
+                                          Disabled="@(!istAdmin)" UserAttributes="@(new() { ["name"] = "ustIdNr" })" />
+                            @* Ein Zahlenfeld, kein Textfeld: Der Wert ist ein Prozentsatz mit
+                               serverseitigem Bereich 0..25 (FeldBereich am DTO). *@
+                            <MudNumericField Variant="Variant.Outlined" @bind-Value="umsatzsteuer" Label="Umsatzsteuersatz in Prozent"
+                                             Min="0" Max="25" Disabled="@(!istAdmin || kleinunternehmer)"
+                                             UserAttributes="@(new() { ["name"] = "umsatzsteuer" })" />
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-1">
+                                Gilt für neu erzeugte Rechnungen. Für Auftritte greift in der Regel der
+                                ermäßigte Satz von 7 % (§ 12 Abs. 2 UStG). Der Terminpreis ist ein
+                                Bruttopreis: die Steuer wird daraus herausgerechnet, nicht aufgeschlagen.
+                                Bereits erzeugte Rechnungen behalten ihren Satz.
+                            </MudText>
+                            <MudCheckBox @bind-Value="kleinunternehmer" Label="Kleinunternehmer nach § 19 UStG"
+                                         Disabled="@(!istAdmin)" Class="mt-4" />
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+                                Ist das gesetzt, weist die Rechnung keine Umsatzsteuer aus und trägt
+                                stattdessen den entsprechenden Hinweis.
+                            </MudText>
+                        </Flaeche>
+
+                    <Abschnittsueberschrift Titel="Bankverbindung" />
+                    <Flaeche>
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="bankName" Label="Bank" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "bankName" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="iban" Label="IBAN" Disabled="@(!istAdmin)" Class="mb-3"
+                                          UserAttributes="@(new() { ["name"] = "iban" })" />
+                            <MudTextField Variant="Variant.Outlined" @bind-Value="bic" Label="BIC" Disabled="@(!istAdmin)"
+                                          UserAttributes="@(new() { ["name"] = "bic" })" />
+                    </Flaeche>
+
+                    @* Der Behelf des Projekts fuer fehlende Feldvalidierung (Pflichtfeld.cs):
+                       `Required="true"` wirkt nur in einer MudForm, das blanke EditForm hat
+                       keinen Validator - also sperrt der Knopf, solange der Vereinsname leer
+                       ist. Kein Sonderweg an dieser Seite. *@
+                    @if (istAdmin)
+                    {
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                                   Class="fs-briefkopf-speichern"
+                                   Disabled="@(speichert || Pflichtfeld.Fehlt([FeldEingabe.Leer(name)]))">
+                            @(speichert ? "Wird gespeichert…" : "Speichern")
+                        </MudButton>
+                    }
+                </EditForm>
+            </Reiterblatt>
+
+            <Reiterblatt Text="Texte" OhneFlaeche="true">
+                <Abschnittsueberschrift Titel="Fußzeile" />
+                <Flaeche>
+                        <MudTextField Variant="Variant.Outlined" @bind-Value="druckfusszeile"
+                                      Label="Eigene Fußzeile" Lines="3" MaxLength="500" Disabled="@(!istAdmin)"
+                                      UserAttributes="@(new() { ["name"] = "druckfusszeile" })" />
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-1">
+                            Steht auf Spielauftrag und Rechnung unter den Angaben zu Vertretung,
+                            Steuer und Bankverbindung — jede Zeile wird zu einer Zeile im Fuß.
+                            Die Angaben darüber bleiben bestehen; sie sind auf einer Rechnung
+                            vorgeschrieben. Höchstens 500 Zeichen, sonst schiebt der Fuß den
+                            Brieftext nach oben. Auf Listen und Stammblättern erscheint die
+                            Fußzeile nicht.
+                        </MudText>
+                        @if (istAdmin)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4 fs-fusszeile-speichern"
+                                       Disabled="@speichert" OnClick="@FusszeileSpeichern">
+                                Speichern
+                            </MudButton>
+                        }
+                </Flaeche>
+                @foreach (var v in vorlagen)
+                {
+                    <Abschnittsueberschrift Titel="@VorlagenTitel(v.Dokumentart)" />
+                    <Flaeche>
+                            <MudTextField Variant="Variant.Outlined" Value="@Einleitung(v.Dokumentart)"
+                                          ValueChanged="@((string t) => EinleitungGeaendert(v.Dokumentart, t))"
+                                          T="string" Label="Einleitung" Lines="3" Disabled="@(!istAdmin)"
+                                          HelperText="@Hinweis(v.Dokumentart, true)" HelperTextOnFocus="false"
+                                          UserAttributes="@(new() { ["name"] = $"einleitung-{v.Dokumentart}" })" />
+                            <MudTextField Variant="Variant.Outlined" Value="@Schluss(v.Dokumentart)"
+                                          ValueChanged="@((string t) => SchlussGeaendert(v.Dokumentart, t))"
+                                          T="string" Label="Schlusstext" Lines="5" Disabled="@(!istAdmin)"
+                                          HelperText="@Hinweis(v.Dokumentart, false)" HelperTextOnFocus="false"
+                                          Class="mt-4"
+                                          UserAttributes="@(new() { ["name"] = $"schluss-{v.Dokumentart}" })" />
+
+                            @* Die Mail, mit der das Dokument zum Kunden geht - seit v3.1.15
+                               pflegbar statt fest im Code. Anders als Einleitung und Schluss
+                               duerfen diese beiden Platzhalter tragen: Eine Mail besteht fast
+                               nur aus dem Anlass, und der wechselt mit jedem Versand. *@
+                            <MudText Typo="Typo.subtitle2" Class="mt-6 mb-1">E-Mail an den Kunden</MudText>
+                            <MudTextField Variant="Variant.Outlined" Value="@MailBetreff(v.Dokumentart)"
+                                          ValueChanged="@((string t) => MailBetreffGeaendert(v.Dokumentart, t))"
+                                          T="string" Label="Betreff" Disabled="@(!istAdmin)"
+                                          UserAttributes="@(new() { ["name"] = $"mailbetreff-{v.Dokumentart}" })" />
+                            <MudTextField Variant="Variant.Outlined" Value="@MailText(v.Dokumentart)"
+                                          ValueChanged="@((string t) => MailTextGeaendert(v.Dokumentart, t))"
+                                          T="string" Label="Text" Lines="9" Disabled="@(!istAdmin)"
+                                          Class="mt-4"
+                                          UserAttributes="@(new() { ["name"] = $"mailtext-{v.Dokumentart}" })" />
+
+                            @* Ohne diese Liste waeren die Platzhalter unauffindbar: Sie stehen
+                               nirgends sonst, und ein erratener Name bliebe als "{termine}" im
+                               Text stehen. Erzeugt aus derselben Quelle, die der Server beim
+                               Einsetzen benutzt - eine von Hand gepflegte Liste veraltete beim
+                               ersten neuen Platzhalter. *@
+                            <MudText Typo="Typo.caption" Class="d-block mt-2">
+                                Einsetzbar: @string.Join(" · ", Platzhalterhilfe(v.Dokumentart))
+                            </MudText>
+
+                            @if (istAdmin)
+                            {
+                                @* Ein Kennzeichen JE DOKUMENTART (Befund B-2): Im Reiter stehen zwei
+                                   gleich beschriftete Speichern-Knoepfe. Ohne diese Klasse griffe
+                                   jeder Test ueber `FindAll("button").First(...)` immer den ersten,
+                                   und der zweite Knopf waere auf nichts festgenagelt - beide auf
+                                   `vorlagen[0].Dokumentart` umzuverdrahten blieb gruen. *@
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                           Class="@($"mt-4 fs-vorlage-speichern-{v.Dokumentart}")"
+                                           Disabled="@speichert"
+                                           OnClick="@(() => VorlageSpeichern(v.Dokumentart))">
+                                    Speichern
+                                </MudButton>
+                            }
+                    </Flaeche>
+                }
+            </Reiterblatt>
+
+            @* Dritter Reiter seit v3.1.0: Satzung, Protokolle, Vorlagen - alles, was zum
+               Verein als Ganzem gehoert und nicht an einem einzelnen Datensatz haengt.
+               `d.Id` ist die Id des Vereinsdaten-Satzes; es gibt genau einen. *@
+            <Reiterblatt Text="Dateien" OhneFlaeche="true">
+                <Flaeche>
+                    <Fortissimo.Web.Bausteine.Dateiliste EntityType="Vereinsdaten" EntityId="@d.Id" NurLesen="@(!istAdmin)" />
+                </Flaeche>
+            </Reiterblatt>
+
+            <Reiterblatt Text="Optionen" OhneFlaeche="true">
+                <Abschnittsueberschrift Titel="Jubiläumsjahre" />
+                <Flaeche>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                    Nach so vielen Jahren Mitgliedschaft erscheint ein Mitglied in der Jubiläumsliste.
+                    Leere Felder zählen nicht.
+                </MudText>
+                <div class="d-flex flex-wrap gap-3">
+                    @for (var i = 0; i < Jubilaeumsregel.Anzahl; i++)
+                    {
+                        var feld = i;
+                        <MudNumericField T="int?" Variant="Variant.Outlined" Value="@jahre[feld]" ValueChanged="@(w => jahre[feld] = w)"
+                                         Label="@($"{feld + 1}. Jubiläum")" Disabled="@(!istAdmin)" HideSpinButtons="true"
+                                         Style="max-width:8rem" UserAttributes="@(new() { ["name"] = $"jahr-{feld}" })" />
+                    }
+                </div>
+                @if (JahreFehler is { } meldung)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" role="alert" Class="mt-3">@meldung</MudAlert>
+                }
+                @if (istAdmin)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4 fs-optionen-speichern"
+                               Disabled="@(speichert || JahreFehler is not null)" OnClick="@OptionenSpeichern">
+                        Speichern
+                    </MudButton>
+                }
+                </Flaeche>
+            </Reiterblatt>
+        </Reiterleiste>
+    }
+</Ladezustand>

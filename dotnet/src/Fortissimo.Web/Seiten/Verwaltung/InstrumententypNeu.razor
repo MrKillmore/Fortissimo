@@ -1,0 +1,11 @@
+@page "/instrumententypen/neu"
+
+<PageTitle>Neues Instrument</PageTitle>
+
+<Seitenkopf Titel="Neues Instrument" Untertitel="Instrumente" />
+
+@* Ohne Typ: dasselbe Formular, leer. Dateianhaenge gibt es erst, wenn der Datensatz eine Id
+   hat - deshalb stehen sie nur auf der Bearbeiten-Seite. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    <InstrumententypFormular Vortragsarten="@vortragsarten" />
+</Ladezustand>

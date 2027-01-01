@@ -1,0 +1,11 @@
+@page "/stammdaten/{KategorieKey}/neu"
+
+<PageTitle>Neuer Wert</PageTitle>
+
+<Seitenkopf Titel="Neuer Wert" Untertitel="Stammdaten" />
+
+<StammdatenWertFormular KategorieKey="@KategorieKey" />
+
+@code {
+    [Parameter] public string KategorieKey { get; set; } = "";
+}

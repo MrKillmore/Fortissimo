@@ -1,0 +1,49 @@
+@* Eine eigene SEITE, kein Dialog (Vorgabe vom 2026-09-15: alle Formulare sind Einzelseiten). Der Wochentag ist
+   ein Auswahlfeld mit Namen statt der Zahl 1..7 der Vorlage - gleiche Funktion, weniger
+   Raten. Muster des MudSelect wortgleich zur Bereichswahl auf Protokoll.razor. *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="/probenreihen" Speichern="@Speichern" Model="@this" Class="fs-probenreihe"
+                Pflichtfelder="@(new[] { wert })">
+    <Feldgruppe Titel="Probenreihe">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="wert" Label="Name" Required="true" RequiredError="Name ist erforderlich"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "wert" })" />
+        <MudNumericField Variant="Variant.Outlined" @bind-Value="sortierung" Label="Sortierung" Class="mb-3"
+                         UserAttributes="@(new() { ["name"] = "sortierung" })" />
+
+        @if (Reihe is not null)
+        {
+            <MudCheckBox @bind-Value="aktiv" Label="Aktiv" Dense="true" />
+        }
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Probenzeit und -ort" Class="mb-0">
+        <MudSelect Variant="Variant.Outlined" T="int?" Value="@wochentag" ValueChanged="@(w => wochentag = w)" Label="Wochentag"
+                   Dense="true" Margin="Margin.Dense" Class="mb-3">
+            <MudSelectItem T="int?" Value="@(null)">Kein fester Wochentag</MudSelectItem>
+            @for (var tag = 1; tag <= 7; tag++)
+            {
+                var wert = tag;
+                <MudSelectItem T="int?" Value="@((int?)wert)">@Anzeige.Wochentag(wert)</MudSelectItem>
+            }
+        </MudSelect>
+
+        @* Uhrzeiten sind serverseitig schlichte Zeichenketten (ProbenreiheDto.Startzeit) - kein
+           MudTimePicker, der daraus ein TimeSpan machen und beim Zurueckschreiben ein anderes
+           Format liefern wuerde. Der Platzhalter zeigt die erwartete Form. *@
+        <MudTextField Variant="Variant.Outlined" @bind-Value="startzeit" Label="Startzeit" Placeholder="19:00" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "startzeit" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="endzeit" Label="Endzeit" Placeholder="21:00" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "endzeit" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="probenort" Label="Probenort" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "probenort" })" />
+    </Feldgruppe>
+
+    @* Nur beim BEARBEITEN: Vor dem ersten Speichern gibt es keine Id, dieselbe Regel wie
+       beim Dateianhaenge-Knopf aus Teilplan 4c. Der Knopf steht AUSSERHALB der Feldgruppen -
+       er fuehrt weg, statt ein Feld zu fuellen. *@
+    @if (Reihe is { } r)
+    {
+        <MudButton Variant="Variant.Outlined" Href="@($"/probenreihen/{r.Id}")"
+                   Class="fs-einzelproben">Einzelproben</MudButton>
+    }
+
+</FormularSeite>

@@ -1,0 +1,83 @@
+﻿@* Eine eigene SEITE, kein Dialog (Vorgabe vom 2026-09-15: alle Formulare sind Einzelseiten) - samt der
+   Unterliste "Mindestbesetzung", die in der Vorlage rechts neben der Tabelle stand. *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="/terminarten" Speichern="@Speichern" Model="@this" Class="fs-terminart"
+                Pflichtfelder="@(new[] { wert })">
+    <Feldgruppe Titel="Terminart">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="wert" Label="Name" Required="true" RequiredError="Name ist erforderlich"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "wert" })" />
+
+        @* Der Preis steht im Formular in Euro, im DTO in Cent (siehe TerminartFormular.razor.cs).
+           Als Text, nicht als MudNumericField<decimal>: Der Benutzer tippt "12,50" mit Komma,
+           und die Umrechnung soll an genau einer Stelle stehen. Der Preis ist brutto. *@
+        <MudTextField Variant="Variant.Outlined" @bind-Value="preisEuro" Label="Preisvorschlag (€, brutto)" Class="mb-3"
+                      HelperText="Leer lassen, wenn diese Art nichts kostet."
+                      UserAttributes="@(new() { ["name"] = "preis", ["inputmode"] = "decimal" })" />
+
+        @* Die Vortragsart entscheidet, WELCHE Instrumentenzuordnungen der Mitglieder fuer
+           einen Termin dieser Art gelten - erst damit kann die Terminseite Soll und Ist der
+           Besetzung gegenueberstellen. Bewusst KEIN Pflichtfeld: Bestehende Terminarten
+           haben keine, und die Terminseite sagt das dort im Klartext. *@
+        <Auswahlfeld Label="Vortragsart" Name="vortragsart" Eintraege="@AuswahlVortragsarten"
+                     @bind-Wert="vortragsartId" />
+        <MudText Typo="Typo.caption" Class="d-block mb-3">
+            Bestimmt, welche Instrumentenzuordnung der Mitglieder für Termine dieser Art gilt.
+            Ohne sie kann die Besetzungsübersicht eines Termins nicht rechnen.
+        </MudText>
+
+        <MudCheckBox @bind-Value="fuerStatistik" Label="Fließt in Statistiken ein" Dense="true" />
+        <MudText Typo="Typo.caption" Class="d-block mb-3">
+            Ohne den Haken zählen Termine dieser Art weder in der Zuverlässigkeits- noch in der
+            Mitglied-Statistik — etwa für interne Feiern.
+        </MudText>
+
+        @if (Art is not null)
+        {
+            <MudCheckBox @bind-Value="aktiv" Label="Aktiv" Dense="true" />
+        }
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Standard-Mindestbesetzung" Class="mb-0">
+        @if (zeilen.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">Noch keine Zeile.</MudText>
+        }
+        else
+        {
+            <MudList T="string" Dense="true" Class="mb-2">
+                @foreach (var zeile in zeilen)
+                {
+                    var diese = zeile;
+                    <MudListItem T="string">
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <span class="flex-grow-1">
+                                @InstrumententypText(diese.InstrumententypId) · @diese.Stimme. Stimme · mind. @diese.Anzahl×
+                            </span>
+                            @* Ein echtes <button> ohne ButtonType.Submit - MudButton rendert
+                               ButtonType.Button als Voreinstellung und loest das Formular also
+                               nicht aus. Ein sprechender aria-label je Zeile statt des blossen
+                               "Entfernen": Bei mehreren Zeilen hoert ein Vorleseprogramm sonst
+                               viermal denselben Namen (Abschlusspruefung 4b, KLEIN 6). *@
+                            <MudButton Size="Size.Small" Variant="Variant.Text"
+                                       OnClick="@(() => zeilen.Remove(diese))"
+                                       aria-label="@($"Zeile {InstrumententypText(diese.InstrumententypId)}, {diese.Stimme}. Stimme entfernen")">
+                                Entfernen
+                            </MudButton>
+                        </div>
+                    </MudListItem>
+                }
+            </MudList>
+        }
+
+        <div class="d-flex flex-wrap gap-2 align-end">
+            <Auswahlfeld Label="Instrumententyp" Name="neuer-instrumententyp"
+                         Eintraege="@AktiveTypen" @bind-Wert="neuerTyp" MinBreite="12rem" />
+            <MudNumericField Variant="Variant.Outlined" @bind-Value="neueStimme" Label="Stimme" Min="1" Margin="Margin.Dense"
+                             Style="max-width: 7rem;" UserAttributes="@(new() { ["name"] = "stimme" })" />
+            <MudNumericField Variant="Variant.Outlined" @bind-Value="neueAnzahl" Label="Mindestanzahl" Min="1" Margin="Margin.Dense"
+                             Style="max-width: 9rem;" UserAttributes="@(new() { ["name"] = "anzahl" })" />
+            <MudButton Variant="Variant.Outlined" Disabled="@(neuerTyp is null)"
+                       OnClick="@ZeileHinzufuegen" Class="mb-3">Zeile hinzufügen</MudButton>
+        </div>
+    </Feldgruppe>
+
+</FormularSeite>

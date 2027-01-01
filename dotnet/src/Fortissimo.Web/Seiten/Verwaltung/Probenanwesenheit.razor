@@ -1,0 +1,54 @@
+@page "/einzelproben/{Id:int}"
+@using Fortissimo.Shared.Einzelproben
+@using Fortissimo.Shared.Mitglieder
+
+@* Wer war bei dieser Probe da. Gegenstueck zu app/(verwaltung)/einzelproben/[id]/page.tsx.
+
+   Eine `Tabelle` mit Mehrfachauswahl statt der <ul> der Vorlage - dieselbe Entscheidung
+   wie an der Zusagenliste des Termins (Teilplan 4d): Wer mit dem Tablet im Probenraum
+   steht, braucht alle Namen auf einem Schirm (`OhneBlaettern`) und will "Meier" suchen
+   koennen. Gespeichert wird auf Knopfdruck, wie in der Vorlage - NICHT je Haken. *@
+
+<PageTitle>@Titel</PageTitle>
+
+<Seitenkopf Titel="@Titel" Untertitel="@Untertitel">
+    <Aktionen>
+        @* Ein echter Verweis auf die Probenreihe, kein `router.back()` wie in der Vorlage:
+           Ein Rueckwaertsknopf, der vom Lesezeichen aus ins Leere fuehrt, ist schlechter
+           als ein Ziel (Lehre 4 aus Plan 3). Solange die Probe noch laedt, fuehrt er auf
+           die Uebersicht. *@
+        <MudButton Variant="Variant.Outlined"
+                   Href="@(probe is { } p ? $"/probenreihen/{p.ProbenreiheId}" : "/probenreihen")">
+            Zur Probenreihe
+        </MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+@* Knopf und Zaehler stehen in `AuchWennLeer`, nicht im `ChildContent`: Der Leerzweig von
+   `Ladezustand` rendert seinen LeerText STATT des Inhalts, und damit verschwanden beide,
+   sobald der Probenreihe kein Mitglied zugeordnet war (Befund B-6). Die Vorlage zeigt sie
+   in demselben Fall weiter (einzelproben/[id]/page.tsx:83-93). *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(mitglieder.Count == 0)"
+             LeerText="Dieser Probenreihe ist kein Mitglied zugeordnet.">
+    <ChildContent>
+        <Tabelle T="MitgliedDto" SpeicherId="probenanwesenheit" Items="@mitglieder" Spalten="@Spalten"
+                 Auswahl="@anwesende" AuswahlChanged="@AuswahlGeaendert" OhneBlaettern="true"
+                 DruckTitel="@Titel"
+                 DruckZiel="@(new Druckziel("Einzelprobe", Id, "diese Probe"))" />
+    </ChildContent>
+    <AuchWennLeer>
+        <div class="d-flex align-center gap-3 mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="fs-speichern"
+                       Disabled="@speichert" OnClick="@Speichern">
+                @(speichert ? "Wird gespeichert…" : "Speichern")
+            </MudButton>
+            @* role="status": Der Zaehler aendert sich bei jedem Haken und ist die einzige
+               Rueckmeldung darauf - ohne aria-live bliebe das Setzen eines Hakens fuer ein
+               Vorleseprogramm stumm (Befund B-9). *@
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="fs-anwesenheitsstand"
+                     UserAttributes="@(new() { ["role"] = "status" })">
+                @anwesende.Count von @mitglieder.Count anwesend
+            </MudText>
+        </div>
+    </AuchWennLeer>
+</Ladezustand>

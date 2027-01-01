@@ -1,0 +1,61 @@
+@page "/passwort-zuruecksetzen"
+
+<PageTitle>Passwort zurücksetzen</PageTitle>
+
+@* Auf einer `Flaeche` wie die Anmeldeseite - siehe PasswortAendern.razor. *@
+<Flaeche Class="pa-6" Abstand="false">
+    @* HtmlTag statt Tag, siehe Anmelden.razor. *@
+    <MudText Typo="Typo.h5" GutterBottom="true" HtmlTag="h1">Passwort zurücksetzen</MudText>
+
+    @if (string.IsNullOrWhiteSpace(Token))
+    {
+        @* Ohne Token gibt es nichts zu setzen - das Formular erst gar nicht zeigen, statt es
+           in einen sicheren Serverfehler laufen zu lassen. *@
+        <MudAlert Severity="Severity.Warning" role="status" Class="mb-3">
+            Der Link ist unvollständig. Bitte fordere über „Passwort vergessen“ einen neuen Link an.
+        </MudAlert>
+        <MudText Typo="Typo.body2">
+            <MudLink Href="/passwort-vergessen">Neuen Link anfordern</MudLink>
+        </MudText>
+    }
+    else
+    {
+        <EditForm Model="@formular" OnValidSubmit="@Absenden">
+            <DataAnnotationsValidator />
+            @* Beide Bedingungen der Vorlage stehen DAUERHAFT da, jede an ihrem Feld: Die Vorlage
+               nennt unter dem Formular "mindestens zwölf Zeichen lang sein und in beiden Feldern
+               übereinstimmen". Bisher war nur die erste zu lesen; dass die Wiederholung stimmen
+               muss, erfuhr man erst nach einem Fehlschlag - und gerade damit war der Wegfall des
+               gesperrten Knopfes begruendet ("der Grund steht am Feld").
+               Required: siehe PasswortVergessen.razor - Auszeichnung im DOM, nicht Pruefung. *@
+            <MudTextField Variant="Variant.Outlined" @bind-Value="formular.NeuesPasswort" Label="Neues Passwort" InputType="InputType.Password"
+                          For="@(() => formular.NeuesPasswort)" HelperText="Mindestens zwölf Zeichen." Class="mb-3"
+                          Required="true" RequiredError="Neues Passwort ist erforderlich"
+                          UserAttributes="@(new() { ["autocomplete"] = "new-password" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="formular.WiederholtesPasswort" Label="Neues Passwort wiederholen"
+                          InputType="InputType.Password" For="@(() => formular.WiederholtesPasswort)" Class="mb-3"
+                          HelperText="Muss mit dem Feld darüber übereinstimmen."
+                          Required="true" RequiredError="Bitte das neue Passwort wiederholen"
+                          UserAttributes="@(new() { ["autocomplete"] = "new-password" })" />
+
+            @if (fehler is not null)
+            {
+                <MudAlert Severity="Severity.Error" role="alert" Class="mb-3">@fehler</MudAlert>
+            }
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="@laeuft">
+                @(laeuft ? "Wird gesetzt …" : "Passwort setzen")
+            </MudButton>
+        </EditForm>
+
+        @if (fehler is not null)
+        {
+            @* Wie in der Vorlage erst NACH einem Fehlschlag: Ein abgelaufener oder schon
+               benutzter Token laesst sich nur durch einen neuen Link ersetzen. *@
+            <MudText Typo="Typo.body2" Class="mt-4">
+                <MudLink Href="/passwort-vergessen">Neuen Link anfordern</MudLink>
+            </MudText>
+        }
+    }
+</Flaeche>

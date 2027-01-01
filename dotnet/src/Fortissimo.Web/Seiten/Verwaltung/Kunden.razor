@@ -1,0 +1,16 @@
+@page "/kunden"
+
+<PageTitle>Kunden</PageTitle>
+
+<Seitenkopf Titel="Kunden" Untertitel="Auftraggeber für Termine" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    <Tabelle KeinInhaltText="Noch keine Kunden angelegt." T="KundeDto" SpeicherId="kunden" Items="@kunden" Spalten="@Spalten"
+             Kennung="@KennungVon" ZeileGewaehlt="@Oeffnen" DruckTitel="Kunden">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       Href="/kunden/neu">Neuer Kunde</MudButton>
+            <StammblattKnopf Art="Stammblattart.Kunden" Ids="@(() => kunden.Select(k => k.Id).ToList())" />
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

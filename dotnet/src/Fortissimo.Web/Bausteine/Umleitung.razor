@@ -1,0 +1,8 @@
+@* Blazor hat keine Weiterleitung als Auszeichnung - eine Zeile Code, aber an vier
+   Stellen gebraucht, deshalb ein eigener Baustein. *@
+@inject NavigationManager Navigation
+@code {
+    [Parameter, EditorRequired] public string Ziel { get; set; } = null!;
+
+    protected override void OnInitialized() => Navigation.NavigateTo(Ziel, replace: true);
+}

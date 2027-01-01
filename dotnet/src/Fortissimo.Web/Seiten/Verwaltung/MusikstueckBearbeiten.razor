@@ -1,0 +1,27 @@
+@page "/musikstuecke/{Id:int}/bearbeiten"
+
+<PageTitle>@(stueck?.Titel ?? "Musikstück")</PageTitle>
+
+<Seitenkopf Titel="@(stueck?.Titel ?? "Musikstück")" Untertitel="Notenarchiv">
+    <Aktionen>
+        <Blaettern SpeicherId="musikstuecke" AktuelleId="@Id"
+                   ZielFuer="@(id => $"/musikstuecke/{id}/bearbeiten")" Ersatz="@AlleKennungen" />
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(stueck is null)"
+             LeerText="Dieses Musikstück gibt es nicht.">
+    <MusikstueckFormular Stueck="@stueck" />
+
+    @* Die Vorlage stellt die Dateianhaenge unter das Formular, ohne Reiter - ein
+       Musikstueck hat genau einen Unterbereich, und ein einzelner Reiter waere Zierrat.
+
+       In derselben Form wie bei Instrumententyp, Ausruestung, Probenreihe und Terminart:
+       eine `Flaeche` mit einer `Feldgruppe` darin. Bis v3.1.3 stand hier eine blosse
+       <h2>-Zeile und die Liste darunter frei auf dem Untergrund. *@
+    <Flaeche>
+        <Feldgruppe Titel="Dateianhänge" Class="mb-0">
+            <Dateiliste EntityType="Musikstueck" EntityId="@Id" />
+        </Feldgruppe>
+    </Flaeche>
+</Ladezustand>

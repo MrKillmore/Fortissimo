@@ -1,0 +1,655 @@
+// backend/prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMINISTRATOR
+  VERWALTUNG
+  MITGLIED
+  ZUSCHAUER
+}
+
+model User {
+  id                  Int      @id @default(autoincrement())
+  email               String   @unique
+  passwordHash        String
+  role                Role
+  aktiv               Boolean  @default(true)
+  mussPasswortAendern Boolean  @default(false)
+  tokenVersion        Int      @default(0)
+  createdAt           DateTime @default(now())
+
+  mitglied            Mitglied?
+  dateianhaenge       Dateianhang[]
+  nachrichten         Nachricht[]
+  passwordResetTokens PasswordResetToken[]
+  pushAbos             PushAbo[]
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model StammdatenKategorie {
+  id    Int              @id @default(autoincrement())
+  key   String           @unique
+  label String
+  werte StammdatenWert[]
+}
+
+model StammdatenWert {
+  id          Int                 @id @default(autoincrement())
+  kategorie   StammdatenKategorie @relation(fields: [kategorieId], references: [id])
+  kategorieId Int
+  wert        String
+  sortierung  Int                 @default(0)
+  aktiv       Boolean             @default(true)
+
+  mitgliederAlsAnrede        Mitglied[]                   @relation("MitgliedAnrede")
+  mitgliederAlsGeschlecht    Mitglied[]                   @relation("MitgliedGeschlecht")
+  mitgliederAlsStatus        Mitglied[]                   @relation("MitgliedStatus")
+  mitgliederAlsRegister      Mitglied[]                   @relation("MitgliedRegister")
+  mitgliederAlsJackengroesse Mitglied[]                   @relation("MitgliedJackengroesse")
+  mitgliederAlsHosengroesse  Mitglied[]                   @relation("MitgliedHosengroesse")
+  dateianhaenge              Dateianhang[]
+  instrumententypEignungen   InstrumententypVortragsart[]
+  instrumentenzuordnungen    Instrumentenzuordnung[]
+  musikstueckeAlsGenre       Musikstueck[]                @relation("MusikstueckGenre")
+  musikstueckeAlsVortragsart Musikstueck[]                @relation("MusikstueckVortragsart")
+  ausruestungsgegenstaende   Ausruestungsgegenstand[]
+
+  @@unique([kategorieId, wert])
+}
+
+model Mitglied {
+  id                Int             @id @default(autoincrement())
+  /// Schluessel aus dem Altsystem (T_ADRESSEN.ADRESS_ID). Macht die Uebernahme
+  /// wiederholbar und laesst spaeter erkennen, woher ein Datensatz stammt.
+  altId             BigInt?         @unique
+  mitgliedsnummer   String?         @unique
+  anredeId          Int?
+  anrede            StammdatenWert? @relation("MitgliedAnrede", fields: [anredeId], references: [id])
+  vorname           String
+  nachname          String
+  geschlechtId      Int?
+  geschlecht        StammdatenWert? @relation("MitgliedGeschlecht", fields: [geschlechtId], references: [id])
+  geburtsdatum      DateTime?
+  strasse           String?
+  plz               String?
+  ort               String?
+  telefon           String?
+  email             String?
+  mitgliedsstatusId Int
+  mitgliedsstatus   StammdatenWert  @relation("MitgliedStatus", fields: [mitgliedsstatusId], references: [id])
+  eintrittsdatum    DateTime?
+  austrittsdatum    DateTime?
+  registerId        Int?
+  register          StammdatenWert? @relation("MitgliedRegister", fields: [registerId], references: [id])
+  /// Uniformgroessen fuer Sammelbestellungen. Als Auswahlliste und nicht als
+  /// Freitext, damit sich zaehlen laesst, wie viele Stueck je Groesse gebraucht
+  /// werden - bei Freitext staenden "52", "52 " und "Gr. 52" nebeneinander.
+  jackengroesseId   Int?
+  jackengroesse     StammdatenWert? @relation("MitgliedJackengroesse", fields: [jackengroesseId], references: [id])
+  hosengroesseId    Int?
+  hosengroesse      StammdatenWert? @relation("MitgliedHosengroesse", fields: [hosengroesseId], references: [id])
+  probenreiheId     Int?
+  probenreihe       Probenreihe?    @relation(fields: [probenreiheId], references: [id])
+  istAusbilder      Boolean         @default(false)
+  /// Nimmt an Spielterminen teil (aktiver Musiker). Bewusst am Mitglied und nicht
+  /// am Mitgliedsstatus: so laesst sich jemand fuer ein halbes Jahr herausnehmen,
+  /// ohne seinen Status zu aendern.
+  nimmtAnSpielterminenTeil Boolean    @default(true)
+  /// Ob Vereinspost zusaetzlich per E-Mail kommt. Abwaehlbar ist sie **nur mit
+  /// Push-Abo** - und das wird bei jeder Zustellung neu geprueft, nicht beim
+  /// Setzen: Wer sein letztes Geraet abmeldet, bekommt dadurch von selbst wieder
+  /// E-Mail, ohne dass jemand daran denken muss.
+  benachrichtigungPerEmail Boolean   @default(true)
+  userId            Int?            @unique
+  user              User?           @relation(fields: [userId], references: [id])
+  createdAt         DateTime        @default(now())
+
+  instrumentenzuordnungen Instrumentenzuordnung[]
+  probenAnwesenheiten     ProbenAnwesenheit[]
+  ausgegebeneAusruestung  Ausruestungsgegenstand[]
+  terminZusagen           TerminZusage[]
+  terminAnwesenheiten     TerminAnwesenheit[]
+  nachrichtenEmpfangen    NachrichtEmpfaenger[]
+  nachrichtZustellungen   NachrichtZustellung[]
+  erziehungsberechtigte   Erziehungsberechtigung[] @relation("KindErziehungsberechtigte")
+  kinder                  Erziehungsberechtigung[] @relation("ErziehungsberechtigterKinder")
+}
+
+model Erziehungsberechtigung {
+  id                       Int      @id @default(autoincrement())
+  kindId                   Int
+  kind                     Mitglied @relation("KindErziehungsberechtigte", fields: [kindId], references: [id])
+  erziehungsberechtigterId Int
+  erziehungsberechtigter   Mitglied @relation("ErziehungsberechtigterKinder", fields: [erziehungsberechtigterId], references: [id])
+
+  @@unique([kindId, erziehungsberechtigterId])
+}
+
+model Dateianhang {
+  id                   Int            @id @default(autoincrement())
+  dateiname            String
+  mimeType             String
+  groesseBytes         Int
+  storageKey           String         @unique
+  kategorieId          Int
+  kategorie            StammdatenWert @relation(fields: [kategorieId], references: [id])
+  entityType           String?
+  entityId             Int?
+  hochgeladenVonUserId Int?
+  hochgeladenVon       User?          @relation(fields: [hochgeladenVonUserId], references: [id])
+  hochgeladenAm        DateTime       @default(now())
+
+  @@index([entityType, entityId])
+  vereinsdaten         Vereinsdaten[]
+  rechnungen           Rechnung[]
+  spielauftraege       Spielauftrag[]
+}
+
+model Instrumententyp {
+  id         Int     @id @default(autoincrement())
+  wert       String
+  sortierung Int     @default(0)
+  aktiv      Boolean @default(true)
+
+  vortragsarten             InstrumententypVortragsart[]
+  instrumentenzuordnungen   Instrumentenzuordnung[]
+  ausruestungsgegenstaende  Ausruestungsgegenstand[]
+  terminartMindestbesetzung TerminartMindestbesetzung[]
+  terminMindestbesetzung    TerminMindestbesetzung[]
+}
+
+model InstrumententypVortragsart {
+  instrumententypId Int
+  instrumententyp   Instrumententyp @relation(fields: [instrumententypId], references: [id])
+  vortragsartId     Int
+  vortragsart       StammdatenWert  @relation(fields: [vortragsartId], references: [id])
+
+  @@id([instrumententypId, vortragsartId])
+}
+
+model Instrumentenzuordnung {
+  id                Int             @id @default(autoincrement())
+  mitgliedId        Int
+  mitglied          Mitglied        @relation(fields: [mitgliedId], references: [id])
+  vortragsartId     Int
+  vortragsart       StammdatenWert  @relation(fields: [vortragsartId], references: [id])
+  instrumententypId Int
+  instrumententyp   Instrumententyp @relation(fields: [instrumententypId], references: [id])
+  stimme            Int
+
+  @@unique([mitgliedId, vortragsartId])
+}
+
+enum EinzelprobeStatus {
+  STATTFINDEND
+  AUSGEFALLEN
+}
+
+model Probenreihe {
+  id         Int     @id @default(autoincrement())
+  wert       String
+  wochentag  Int?
+  startzeit  String?
+  endzeit    String?
+  probenort  String?
+  sortierung Int     @default(0)
+  aktiv      Boolean @default(true)
+
+  mitglieder   Mitglied[]
+  einzelproben Einzelprobe[]
+}
+
+model Einzelprobe {
+  id                        Int               @id @default(autoincrement())
+  probenreiheId             Int
+  probenreihe               Probenreihe       @relation(fields: [probenreiheId], references: [id])
+  datum                     DateTime
+  status                    EinzelprobeStatus @default(STATTFINDEND)
+  abweichenderProbenort     String?
+  sonderausruestungsHinweis String?
+  probenplan                String?
+  createdAt                 DateTime          @default(now())
+
+  anwesenheiten ProbenAnwesenheit[]
+}
+
+model ProbenAnwesenheit {
+  id            Int         @id @default(autoincrement())
+  einzelprobeId Int
+  einzelprobe   Einzelprobe @relation(fields: [einzelprobeId], references: [id])
+  mitgliedId    Int
+  mitglied      Mitglied    @relation(fields: [mitgliedId], references: [id])
+
+  @@unique([einzelprobeId, mitgliedId])
+}
+
+model Musikstueck {
+  id                 Int             @id @default(autoincrement())
+  /// Schluessel aus dem Altsystem (T_MUSIKSTUECKE.MUSIK_ID).
+  altId              BigInt?         @unique
+  titel              String
+  komponist          String?
+  /// Wer das Stueck fuer den Verein arrangiert/bearbeitet hat. Bei Blasmusik oft
+  /// wichtiger als der Originalkomponist.
+  arrangeur          String?
+  /// Herausgebender Verlag - fuer Nachbestellung und Rechteklaerung.
+  verlag             String?
+  genreId            Int?
+  genre              StammdatenWert? @relation("MusikstueckGenre", fields: [genreId], references: [id])
+  vortragsartId      Int
+  vortragsart        StammdatenWert  @relation("MusikstueckVortragsart", fields: [vortragsartId], references: [id])
+  repertoire         Boolean         @default(false)
+  schwierigkeitsgrad Int?
+  dauerMinuten       Int?
+  taktart            String?
+  tonart             String?
+  createdAt          DateTime        @default(now())
+}
+
+model Ausruestungsgegenstand {
+  id                     Int              @id @default(autoincrement())
+  ausruestungstypId      Int
+  ausruestungstyp        StammdatenWert   @relation(fields: [ausruestungstypId], references: [id])
+  instrumententypId      Int?
+  instrumententyp        Instrumententyp? @relation(fields: [instrumententypId], references: [id])
+  auspraegung            String?
+  inventarnummer         String?          @unique
+  anschaffungsdatum      DateTime?
+  anschaffungspreisCent  Int?
+  ausgegebenAnMitgliedId Int?
+  ausgegebenAnMitglied   Mitglied?        @relation(fields: [ausgegebenAnMitgliedId], references: [id])
+  ausgabedatum           DateTime?
+  ausgemustert           Boolean          @default(false)
+  createdAt              DateTime         @default(now())
+}
+
+enum TerminStatus {
+  ANGEFRAGT
+  VERFUEGBARKEIT_WIRD_GEKLAERT
+  BESTAETIGT
+  DURCHGEFUEHRT
+  STORNIERT
+}
+
+enum ZusageStatus {
+  OFFEN
+  ZUGESAGT
+  ABGESAGT
+}
+
+model Terminart {
+  id                 Int     @id @default(autoincrement())
+  wert               String
+  sortierung         Int     @default(0)
+  aktiv              Boolean @default(true)
+  preisvorschlagCent Int?
+  /// Ob Termine dieser Art in die Statistiken einfliessen (Zuverlaessigkeit,
+  /// Mitglied-Einzelstatistik). Interne Termine wie Feiern gehoeren nicht hinein.
+  fuerStatistik      Boolean @default(true)
+
+  mindestbesetzung TerminartMindestbesetzung[]
+  termine          Termin[]
+}
+
+model TerminartMindestbesetzung {
+  id                Int             @id @default(autoincrement())
+  terminartId       Int
+  terminart         Terminart       @relation(fields: [terminartId], references: [id])
+  instrumententypId Int
+  instrumententyp   Instrumententyp @relation(fields: [instrumententypId], references: [id])
+  stimme            Int
+  anzahl            Int
+}
+
+model Termin {
+  id                   Int          @id @default(autoincrement())
+  /// Schluessel aus dem Altsystem (T_AUFTRITTE.AUFTRITT_ID).
+  altId                BigInt?      @unique
+  bezeichnung          String
+  datum                DateTime
+  terminartId          Int
+  terminart            Terminart    @relation(fields: [terminartId], references: [id])
+  kundeId              Int?
+  kunde                Kunde?       @relation(fields: [kundeId], references: [id])
+  preisCent            Int?
+  status               TerminStatus @default(ANGEFRAGT)
+  oeffentlichSichtbar  Boolean      @default(false)
+  auftrittsort         String?
+  auftrittsortUhrzeit  String?
+  treffpunkt           String?
+  treffpunktUhrzeit    String?
+  dauerGesamtMinuten   Int?
+  dauerAuftrittMinuten Int?
+  ablaufplan           String?
+  zusageAblaufdatum    DateTime?
+  /// Zeitpunkt der einmaligen Erinnerung kurz vor dem Termin. Bewusst ein Feld am
+  /// Termin und kein Eintrag in ZusageErinnerung: das ist ein einzelnes Ereignis je
+  /// Termin, keine wiederkehrende Mahnung je Zusage.
+  erinnerungVorTerminGesendetAm DateTime?
+  createdAt            DateTime     @default(now())
+
+  mindestbesetzung TerminMindestbesetzung[]
+  zusagen          TerminZusage[]
+  anwesenheiten    TerminAnwesenheit[]
+  spielauftrag     Spielauftrag?
+  rechnung         Rechnung?
+}
+
+model TerminMindestbesetzung {
+  id                Int             @id @default(autoincrement())
+  terminId          Int
+  termin            Termin          @relation(fields: [terminId], references: [id])
+  instrumententypId Int
+  instrumententyp   Instrumententyp @relation(fields: [instrumententypId], references: [id])
+  stimme            Int
+  anzahl            Int
+}
+
+model TerminZusage {
+  id         Int          @id @default(autoincrement())
+  /// Traegt den Antwort-Link aus der Erinnerungsmail. Zufalls-UUID (v4), nicht
+  /// erratbar - zeitbasierte UUIDs waeren in Teilen vorhersagbar.
+  uuid       String       @unique @default(uuid())
+  terminId   Int
+  termin     Termin       @relation(fields: [terminId], references: [id])
+  mitgliedId Int
+  mitglied   Mitglied     @relation(fields: [mitgliedId], references: [id])
+  status     ZusageStatus @default(OFFEN)
+
+  erinnerungen ZusageErinnerung[]
+
+  @@unique([terminId, mitgliedId])
+}
+
+/// Haelt fest, wann fuer eine offene Zusage zuletzt gemahnt wurde. Die Staffelung
+/// ist pro Zusage und nicht pro Mitglied: ein Termin kann im letzten Monat vor der
+/// Frist stehen (woechentlich), ein anderer noch ein Jahr entfernt sein (alle sechs
+/// Wochen). Aus den verschickten Nachrichten liesse sich das nicht ableiten - eine
+/// Sammelmail enthaelt mehrere Termine.
+model ZusageErinnerung {
+  id             Int          @id @default(autoincrement())
+  terminZusageId Int
+  terminZusage   TerminZusage @relation(fields: [terminZusageId], references: [id])
+  gesendetAm     DateTime     @default(now())
+
+  @@index([terminZusageId])
+}
+
+model TerminAnwesenheit {
+  id         Int      @id @default(autoincrement())
+  terminId   Int
+  termin     Termin   @relation(fields: [terminId], references: [id])
+  mitgliedId Int
+  mitglied   Mitglied @relation(fields: [mitgliedId], references: [id])
+
+  @@unique([terminId, mitgliedId])
+}
+
+enum NachrichtKanal {
+  PUSH
+  EMAIL
+}
+
+model Nachricht {
+  id                Int              @id @default(autoincrement())
+  betreff           String
+  text              String
+  kanaele           NachrichtKanal[]
+  /// Fehlt bei automatisch erzeugten Nachrichten (Erinnerungen). Ohne Absender
+  /// bleibt das Reply-To leer, Antworten laufen dann ueber die Vereinsadresse.
+  erstelltVonUserId Int?
+  erstelltVonUser   User?            @relation(fields: [erstelltVonUserId], references: [id])
+  createdAt         DateTime         @default(now())
+
+  zustellungGestartetAm DateTime?
+  zustellungBeendetAm   DateTime?
+  /// Optionaler Textanhang (heute: Kalendereintrag im ICS-Format). Bewusst als
+  /// fertiger Inhalt an der Nachricht und nicht als Termin-Verweis: so haengt die
+  /// Zustellschicht nur an, was dasteht, und muss nichts von Terminen wissen.
+  /// Ausserdem uebersteht der Anhang damit ein "erneut senden".
+  anhangDateiname       String?
+  anhangInhalt          String?
+  anhangMimeType        String?
+
+  empfaenger   NachrichtEmpfaenger[]
+  zustellungen NachrichtZustellung[]
+}
+
+model NachrichtEmpfaenger {
+  id          Int       @id @default(autoincrement())
+  nachrichtId Int
+  nachricht   Nachricht @relation(fields: [nachrichtId], references: [id])
+  mitgliedId  Int
+  mitglied    Mitglied  @relation(fields: [mitgliedId], references: [id])
+
+  @@unique([nachrichtId, mitgliedId])
+}
+
+/// Der Briefkopf des Vereins - genau ein Datensatz (id = 1).
+///
+/// Ein eigenes Modell statt Schluessel-Wert-Paaren: Die Felder haben feste
+/// Bedeutung und teils Pflichtcharakter (Steuernummer auf der Rechnung). Als
+/// Stammdatenliste liesse sich weder pruefen, was fehlt, noch eine sinnvolle
+/// Maske bauen.
+model Vereinsdaten {
+  id                 Int          @id @default(1)
+  name               String
+  strasse            String?
+  plz                String?
+  ort                String?
+  telefon            String?
+  email              String?
+  webseite           String?
+  /// Pflichtangabe auf der Rechnung (§ 14 UStG) - eines von beiden genuegt.
+  steuernummer       String?
+  ustIdNr            String?
+  /// Steuert den Hinweis nach § 19 UStG, wenn keine Umsatzsteuer ausgewiesen wird.
+  kleinunternehmer   Boolean      @default(false)
+  /// Umsatzsteuersatz, mit dem neue Rechnungen erzeugt werden. Fuer Auftritte gilt
+  /// in der Regel der ermaessigte Satz von 7 % (§ 12 Abs. 2 UStG). Eine bereits
+  /// erzeugte Rechnung behaelt ihren eigenen Satz - aendert der Verein den Wert,
+  /// duerfen alte Rechnungen sich nicht rueckwirkend verschieben.
+  umsatzsteuerProzent Int         @default(7)
+  bankName           String?
+  iban               String?
+  bic                String?
+  vertretenDurch     String?
+  /// Das Logo liegt in der eigenen Dateiablage, nicht als URL: Der PDF-Erzeuger
+  /// darf bewusst keine fremden Adressen abrufen (setUrlAccessPolicy false).
+  logoDateianhangId  Int?
+  logoDateianhang    Dateianhang? @relation(fields: [logoDateianhangId], references: [id])
+  aktualisiertAm     DateTime     @updatedAt
+}
+
+enum Dokumentart {
+  SPIELAUFTRAG
+  RECHNUNG
+}
+
+/// Die frei formulierbaren Teile eines Formulars. Der Aufbau des Dokuments
+/// bleibt fest - anpassbar ist der Text, nicht die Anordnung.
+model Druckvorlage {
+  id          Int         @id @default(autoincrement())
+  dokumentart Dokumentart @unique
+  einleitung  String?
+  schluss     String?
+}
+
+/// Ein Geraet, das Push-Meldungen empfangen will. Ein Benutzer kann mehrere haben
+/// (Telefon, Tablet, Rechner) - deshalb haengt das Abo am Geraet und nicht am Konto.
+model PushAbo {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Die Adresse, an die der Push-Dienst des Browsers zustellt. Eindeutig je Geraet.
+  endpoint  String   @unique
+  /// Schluesselmaterial des Browsers; die Nutzlast wird damit verschluesselt.
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+enum ZustellStatus {
+  OFFEN
+  GESENDET
+  FEHLGESCHLAGEN
+  KEINE_ADRESSE
+}
+
+model NachrichtZustellung {
+  id          Int            @id @default(autoincrement())
+  nachrichtId Int
+  nachricht   Nachricht      @relation(fields: [nachrichtId], references: [id])
+  mitgliedId  Int
+  mitglied    Mitglied       @relation(fields: [mitgliedId], references: [id])
+  kanal       NachrichtKanal
+  adresse     String?
+  status      ZustellStatus  @default(OFFEN)
+  fehlertext  String?
+  versuchtAm  DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([nachrichtId])
+}
+
+enum KundeStatus {
+  ERSTANFRAGE
+  KUNDE
+}
+
+model Kunde {
+  id                           Int         @id @default(autoincrement())
+  /// Schluessel aus dem Altsystem (T_KUNDEN.KUNDE_ID).
+  altId                        BigInt?     @unique
+  name                         String
+  ansprechpartner              String?
+  strasse                      String?
+  plz                          String?
+  ort                          String?
+  telefon                      String?
+  email                        String?
+  status                       KundeStatus @default(ERSTANFRAGE)
+  standardAuftrittsort         String?
+  standardAuftrittsortUhrzeit  String?
+  standardTreffpunkt           String?
+  standardTreffpunktUhrzeit    String?
+  standardAblaufplan           String?
+  standardDauerGesamtMinuten   Int?
+  standardDauerAuftrittMinuten Int?
+  createdAt                    DateTime    @default(now())
+
+  termine Termin[]
+}
+
+enum SpielauftragStatus {
+  ERSTELLT
+  VERSENDET
+  UNTERSCHRIEBEN
+}
+
+model Spielauftrag {
+  id        Int                @id @default(autoincrement())
+  terminId  Int                @unique
+  termin    Termin             @relation(fields: [terminId], references: [id])
+  /// Das erzeugte PDF. Es liegt als gewoehnlicher Dateianhang beim Kunden, damit
+  /// es in dessen Akte neben allen anderen Unterlagen steht; dieser Verweis
+  /// erspart die Suche danach.
+  dateianhangId Int?
+  dateianhang   Dateianhang?   @relation(fields: [dateianhangId], references: [id])
+  status    SpielauftragStatus @default(ERSTELLT)
+  /// Wann und an welche Adresse der Spielauftrag an den Kunden ging. Am Vorgang
+  /// und nicht im Nachrichten-Protokoll: Kunden sind dort keine Empfaenger, und
+  /// hier schaut man ohnehin hin, wenn man wissen will, wie weit der Vorgang ist.
+  versendetAm DateTime?
+  versendetAn String?
+  createdAt DateTime           @default(now())
+}
+
+enum Zahlungsart {
+  BAR
+  UEBERWEISUNG
+}
+
+enum RechnungStatus {
+  OFFEN
+  BEZAHLT
+  STORNIERT
+}
+
+model Rechnung {
+  id                Int            @id @default(autoincrement())
+  terminId          Int            @unique
+  termin            Termin         @relation(fields: [terminId], references: [id])
+  /// Der Endbetrag, den der Kunde zahlt - der Terminpreis ist bereits ein
+  /// Bruttopreis. Die Umsatzsteuer wird daraus herausgerechnet, nicht
+  /// aufgeschlagen; der Nettobetrag ergibt sich als bruttoCent - steuerbetragCent.
+  bruttoCent        Int
+  /// Der bei der Erzeugung gueltige Satz aus den Vereinsdaten, hier festgehalten.
+  steuersatzProzent Int
+  steuerbetragCent  Int
+  /// Das erzeugte PDF, abgelegt beim Kunden - siehe Spielauftrag.dateianhangId.
+  dateianhangId     Int?
+  dateianhang       Dateianhang?   @relation(fields: [dateianhangId], references: [id])
+  zahlungsart       Zahlungsart?
+  status            RechnungStatus @default(OFFEN)
+  /// Wann und an welche Adresse die Rechnung an den Kunden ging.
+  versendetAm       DateTime?
+  versendetAn       String?
+  createdAt         DateTime       @default(now())
+}
+
+// --- Ereignisprotokoll ---------------------------------------------------------
+//
+// Was das System getan hat und was schiefging - fuer den Administrator lesbar,
+// ohne auf den Server zu muessen. Keine Einzelanfragen (das bleibt bei
+// `docker logs`) und keine fachlichen Datensatzaenderungen.
+
+enum ProtokollStufe {
+  INFO
+  WARNUNG
+  FEHLER
+}
+
+enum ProtokollBereich {
+  ANMELDUNG
+  BENUTZER
+  ERINNERUNGEN
+  NACHRICHTEN
+  MAIL
+  PUSH
+  SYSTEM
+}
+
+model Protokolleintrag {
+  id        Int              @id @default(autoincrement())
+  zeitpunkt DateTime         @default(now())
+  stufe     ProtokollStufe
+  bereich   ProtokollBereich
+  text      String
+  /// Fehlermeldung, Stack oder weitere Angaben - gekuerzt auf 4000 Zeichen.
+  details   String?
+  /// E-Mail des ausloesenden Kontos als Text, kein Fremdschluessel: der Eintrag
+  /// soll das Konto ueberleben, und ein geloeschter Benutzer bleibt lesbar.
+  benutzer  String?
+
+  @@index([zeitpunkt])
+  @@index([stufe, zeitpunkt])
+}

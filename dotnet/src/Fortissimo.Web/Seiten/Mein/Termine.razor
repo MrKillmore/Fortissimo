@@ -1,0 +1,25 @@
+@page "/mein/termine"
+@attribute [Authorize]
+
+<PageTitle>Termine</PageTitle>
+
+<Seitenkopf Titel="Termine">
+    <Aktionen>
+        @if (termine.Count > 0)
+        {
+            <MudButton StartIcon="@Icons.Material.Filled.Print" Disabled="@druckLaeuft" OnClick="@Drucken">
+                @(druckLaeuft ? "Erzeuge…" : "Drucken")
+            </MudButton>
+        }
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(termine.Count == 0)"
+             LeerText="Aktuell liegen keine Termin-Anfragen für dich vor.">
+    @foreach (var eintrag in termine)
+    {
+        <TerminKarte Eintrag="@eintrag" Laeuft="@(laufendeZusage == eintrag.ZusageId)"
+                     OnAntwort="@(status => Antworten(eintrag.ZusageId, status))"
+                     OnKalender="@(() => Kalender(eintrag))" />
+    }
+</Ladezustand>

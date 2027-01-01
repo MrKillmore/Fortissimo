@@ -1,0 +1,22 @@
+@page "/probenreihen/{Id:int}/bearbeiten"
+
+<PageTitle>@(reihe?.Wert ?? "Probenreihe")</PageTitle>
+
+<Seitenkopf Titel="@(reihe?.Wert ?? "Probenreihe")" Untertitel="Probenplanung">
+    <Aktionen>
+        @* Der Weg zu den Einzelproben stand vorher als Knopf IM Formular - auf einer Seite
+           gehoert er in den Kopf, wo alle uebrigen Sprungziele stehen. *@
+        <MudButton Variant="Variant.Outlined" Href="@($"/probenreihen/{Id}")">Einzelproben</MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(reihe is null)"
+             LeerText="Diese Probenreihe gibt es nicht.">
+    <ProbenreiheFormular Reihe="@reihe" />
+
+    <Flaeche>
+        <Feldgruppe Titel="Dateianhänge" Class="mb-0">
+            <Dateiliste EntityType="Probenreihe" EntityId="@Id" />
+        </Feldgruppe>
+    </Flaeche>
+</Ladezustand>

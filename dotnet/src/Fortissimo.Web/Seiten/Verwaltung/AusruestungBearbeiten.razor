@@ -1,0 +1,20 @@
+@page "/ausruestungsgegenstaende/{Id:int}/bearbeiten"
+
+<PageTitle>@titel</PageTitle>
+
+<Seitenkopf Titel="@titel" Untertitel="Ausrüstung" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(stueck is null)"
+             LeerText="Diesen Gegenstand gibt es nicht.">
+    <AusruestungFormular Stueck="@stueck" Typen="@typen" Instrumententypen="@instrumententypen"
+                         Mitglieder="@mitglieder" />
+
+    @* "Dokumente", nicht "Dateianhaenge": An einer Uniformjacke haengen Rechnung und
+       Garantieschein, keine Noten - so beschriftet es auch die Vorlage. Sie stehen jetzt
+       unter dem Formular statt in einem zweiten Dialog ueber dem ersten. *@
+    <Flaeche>
+        <Feldgruppe Titel="Dokumente" Class="mb-0">
+            <Dateiliste EntityType="Ausruestungsgegenstand" EntityId="@Id" />
+        </Feldgruppe>
+    </Flaeche>
+</Ladezustand>

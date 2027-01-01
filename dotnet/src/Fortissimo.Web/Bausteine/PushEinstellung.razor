@@ -1,0 +1,64 @@
+@* Fuenf Zustaende, in fester Reihenfolge geprueft (siehe PushEinstellung.razor.cs) - jeder
+   mit einem Satz statt einem Knopf, der ins Leere fuehrt. Vorlage: PushEinstellung.tsx.
+   Solange der Serverzustand noch nicht bekannt ist, wird nichts gerendert (wie im
+   TS-Original: "if (serverBereit === null) return null;") - ein kurz falscher Zustand
+   waere schlimmer als ein kurz leerer Abschnitt. *@
+@if (serverBereit == false)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        Push-Meldungen sind für diesen Verein nicht eingerichtet. Nachrichten erreichen dich
+        weiterhin im Postfach und per E-Mail.
+    </MudText>
+}
+else if (serverBereit == true && !browserUnterstuetzt)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">Dieser Browser kann keine Meldungen empfangen.</MudText>
+}
+else if (serverBereit == true && appleOhneApp)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        Auf dem iPhone und iPad brauchst du dafür die App auf dem Startbildschirm: unten auf
+        „Teilen" tippen, dann „Zum Home-Bildschirm". Danach lässt sich hier anmelden.
+    </MudText>
+}
+else if (serverBereit == true)
+{
+    @* Fuenfter Zustand seit v3.1.12: Das Geraet hat ein Abo, aber auf einem alten
+       VAPID-Schluessel des Servers. Es besteht im Browser weiter und bekommt trotzdem
+       nie wieder eine Meldung. Das muss dastehen - ein stilles "aus" liesse den
+       Benutzer glauben, er habe es selbst abgeschaltet, und die frueher gezeigte
+       Zusicherung "Dieses Geraet bekommt Meldungen." waere schlicht unwahr. *@
+    @if (veraltet)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "push-veraltet" })">
+            Die Meldungen auf diesem Gerät gelten nicht mehr und müssen einmal neu
+            eingeschaltet werden — bis dahin kommt hier nichts an.
+        </MudAlert>
+    }
+
+    <MudButton Variant="Variant.Outlined" Disabled="@laeuft" OnClick="@(angemeldet ? Abmelden : Anmelden)"
+               UserAttributes="@(new() { ["name"] = "push-umschalten" })">
+        @(angemeldet ? "Meldungen auf diesem Gerät abschalten"
+                     : veraltet ? "Meldungen auf diesem Gerät neu einschalten"
+                                : "Meldungen auf diesem Gerät einschalten")
+    </MudButton>
+    @if (!veraltet)
+    {
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
+            @(angemeldet
+                ? "Dieses Gerät bekommt Meldungen."
+                : "Du bekommst dann einen kurzen Hinweis, wenn Post da ist — der Text selbst steht im Postfach.")
+        </MudText>
+    }
+
+    @* Erst mit angemeldetem Geraet darf E-Mail abgewaehlt werden - sonst kaeme gar nichts
+       mehr an (siehe MeinProfilDto.HatPushAbo, von Profil.razor durchgereicht). Meldet
+       jemand sein letztes Geraet ab, schaltet der Server die E-Mail von selbst wieder ein. *@
+    @if (angemeldet && HatPushAbo)
+    {
+        <MudCheckBox T="bool" Value="@PerEmail" ValueChanged="@PerEmailGeaendert"
+                     Label="Vereinspost zusätzlich per E-Mail" Class="mt-3"
+                     UserAttributes="@(new() { ["name"] = "perEmail" })" />
+    }
+}

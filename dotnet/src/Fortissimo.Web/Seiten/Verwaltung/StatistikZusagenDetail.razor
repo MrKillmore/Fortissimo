@@ -1,0 +1,41 @@
+@page "/statistik/zuverlaessigkeit/{MitgliedId:int}"
+
+@* Die Zusagesaetze hinter einer Quote der Zuverlaessigkeit, je Mitglied. *@
+
+<PageTitle>Statistik: @(daten?.Name ?? "Zusagen")</PageTitle>
+
+<StatistikKopf Aktiv="zuverlaessigkeit" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        <div class="d-flex flex-wrap align-center gap-3 mb-3">
+            <MudButton Variant="Variant.Text" Href="/statistik/zuverlaessigkeit"
+                       StartIcon="@Icons.Material.Filled.ArrowBack">Zur Übersicht</MudButton>
+            <MudSpacer />
+            @if (d.VorherigesMitgliedId is { } vorher)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Href="@Adresse(vorher)"
+                           StartIcon="@Icons.Material.Filled.ChevronLeft">Voriges Mitglied</MudButton>
+            }
+            @if (d.NaechstesMitgliedId is { } danach)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Href="@Adresse(danach)"
+                           EndIcon="@Icons.Material.Filled.ChevronRight">Nächstes Mitglied</MudButton>
+            }
+        </div>
+
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2">@d.Name</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@Verhaeltnis(d)</MudText>
+
+        @if (d.Zeilen.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Keine durchgeführten Termine mit Anfrage.</MudText>
+        }
+        else
+        {
+            <Tabelle T="ZusageDetailZeileDto" SpeicherId="statistik-zusagen" Items="@d.Zeilen" Spalten="@Spalten"
+                     ZeileGewaehlt="@Oeffnen" />
+        }
+    }
+</Ladezustand>

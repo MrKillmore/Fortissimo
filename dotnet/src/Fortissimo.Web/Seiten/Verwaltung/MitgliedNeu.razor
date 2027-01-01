@@ -1,0 +1,10 @@
+@page "/mitglieder/neu"
+
+<PageTitle>Neues Mitglied</PageTitle>
+
+<Seitenkopf Titel="Neues Mitglied" Untertitel="Mitglieder" />
+
+@* Ohne Mitglied: dasselbe Formular, leer. Instrumentenzuordnungen, Erziehungsberechtigte
+   und Dateien gibt es erst, wenn der Datensatz eine Id hat - deshalb geht es nach dem
+   Anlegen unmittelbar auf die Bearbeiten-Seite. *@
+<MitgliedFormular />

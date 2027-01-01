@@ -1,0 +1,23 @@
+@* Wer fuer ein minderjaehriges Mitglied unterschreibt. Gegenstueck zu
+   components/ErziehungsberechtigteList.tsx. Begruendung fuer das Formular ueber der Liste
+   statt im Dialog: siehe Instrumentenzuordnungen.razor. *@
+<EditForm Model="@this" OnValidSubmit="@Hinzufuegen" class="fs-eltern-neu">
+    <div class="fs-eingabezeile mb-4">
+        <Auswahlfeld Label="Erziehungsberechtigter" Name="erziehungsberechtigter"
+                     Eintraege="@Waehlbare" @bind-Wert="gewaehlteId" Pflicht="true" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit"
+                   Class="mb-3" Disabled="@(gewaehlteId is null)">Hinzufügen</MudButton>
+    </div>
+</EditForm>
+
+@if (fehlerNeu is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-3">@fehlerNeu</MudAlert>
+}
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(verknuepfungen.Count == 0)"
+             LeerText="Noch keine Erziehungsberechtigten hinterlegt.">
+    <Zuordnungsliste T="ErziehungsberechtigungDto" Eintraege="@verknuepfungen" Zeilenklasse="fs-eltern"
+                     Text="@(v => $"{v.Erziehungsberechtigter.Nachname}, {v.Erziehungsberechtigter.Vorname}")"
+                     Entfernen="@Entfernen" />
+</Ladezustand>

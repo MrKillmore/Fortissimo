@@ -1,0 +1,88 @@
+@page "/mein/noten"
+@attribute [Authorize]
+
+<PageTitle>Noten</PageTitle>
+
+<Seitenkopf Titel="Noten" />
+
+@* Lesend, und nur lesend (Nutzer am 2026-09-19): "alle Mitglieder benötigen lesenden
+   Zugriff auf die Notendatenbank und auch die damit verbundenen Dateien - allerdings
+   dürfen die nichts hochladen". Es gibt hier deshalb keinen Hochladen-Knopf und keine
+   Bearbeitung; der Endpunkt dahinter kann beides gar nicht. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(noten.Count == 0)"
+             LeerText="Im Notenarchiv steht noch nichts.">
+
+    @* Ein Suchfeld statt der Tabelle aus der Verwaltung: Auf dem Telefon ist eine Liste
+       mit acht Spalten unbrauchbar, und gesucht wird ohnehin nach dem Titel. *@
+    <MudTextField Variant="Variant.Outlined" T="string" Value="@suche" ValueChanged="@(w => suche = w)"
+                  Immediate="true" Placeholder="Suchen" InputType="InputType.Search" Margin="Margin.Dense"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                  Class="fs-suche mb-3" UserAttributes="@(new() { ["aria-label"] = "Noten durchsuchen" })" />
+
+    @if (Gefundene.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">Kein Stück passt zur Suche.</MudText>
+    }
+
+    @foreach (var stueck in Gefundene)
+    {
+        <Flaeche>
+            @* Repertoire-Stücke sind hervorgehoben (Nutzer am 2026-09-19). NICHT allein über
+               die Farbe: Wer Farben schlecht unterscheidet, sähe keinen Unterschied. Das
+               Notensymbol davor und der Titel im `title`-Attribut tragen dieselbe Aussage. *@
+            <div class="d-flex align-center gap-1">
+                @if (stueck.Repertoire)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Star" Size="Size.Small" Color="Color.Primary"
+                             title="Gehört zum Repertoire" />
+                }
+                <MudText Typo="Typo.subtitle1" Class="@(stueck.Repertoire ? "fs-repertoire" : null)">
+                    @stueck.Titel
+                </MudText>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@Untertitel(stueck)</MudText>
+
+            @if (stueck.Dateien.Count == 0)
+            {
+                <MudText Typo="Typo.caption" Class="d-block mt-2 mud-text-secondary">Keine Noten hinterlegt.</MudText>
+            }
+            else
+            {
+                @* Ein Knopf, kein Verweis mit `href`: Der Endpunkt verlangt eine Anmeldung,
+                   und ein gewöhnlicher Verweis schickt keinen Zugangstoken mit - er käme mit
+                   401 zurück. Geholt wird über den ApiClient, gespeichert über denselben
+                   Weg wie in der Dateiliste der Verwaltung. *@
+                <div class="d-flex flex-column align-start gap-1 mt-2">
+                    @foreach (var datei in stueck.Dateien)
+                    {
+                        var d = datei;
+                        <div class="d-flex align-center gap-1" style="width: 100%;">
+                            @* Das Ansehen zuerst: Das ist der häufigere Wunsch - kurz
+                               hineinschauen, ob es die richtige Stimme ist. Herunterladen
+                               steht daneben, für die Mappe oder das Tablet ohne Netz.
+
+                               Nur ein Symbol, wie gewünscht; der Name steht am Knopf
+                               daneben. Das `title` benennt beide für Vorleseprogramme. *@
+                            @if (Anzeigbar(d))
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small"
+                                               Disabled="@(laedt == d.Id)" OnClick="@(() => Ansehen(d))"
+                                               title="@($"{d.Dateiname} ansehen")"
+                                               aria-label="@($"{d.Dateiname} ansehen")" Class="fs-notenvorschau" />
+                            }
+                            <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@(laedt == d.Id)"
+                                       StartIcon="@Icons.Material.Filled.Download"
+                                       OnClick="@(() => Herunterladen(d))" Class="fs-notendatei">
+                                @* Name und Größe in EINEM Element: Im Flex-Label von MudButton
+                                   wären es sonst zwei Flex-Kinder, und die Größe bräche für
+                                   sich um - bei langen Namen stand "(38,2 MB)" auf zwei
+                                   eigenen Zeilen rechts daneben. *@
+                                <span>@d.Dateiname <span class="mud-text-secondary">(@Groesse(d.Groesse))</span></span>
+                            </MudButton>
+                        </div>
+                    }
+                </div>
+            }
+        </Flaeche>
+    }
+</Ladezustand>

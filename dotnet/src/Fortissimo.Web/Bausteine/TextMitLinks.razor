@@ -1,0 +1,14 @@
+@* Zerlegt den Text an Adressen und gibt abwechselnd reinen Text und einen MudLink aus -
+   nie ueber MarkupString, sonst kaeme ein von einem anderen Mitglied geschriebener Text
+   als Auszeichnung durch (siehe Gibt_spitze_Klammern_als_Text_aus). *@
+@foreach (var teil in Teile)
+{
+    if (teil.IstLink)
+    {
+        <MudLink Href="@teil.Text" Target="_blank" rel="noopener noreferrer">@teil.Text</MudLink>
+    }
+    else
+    {
+        @teil.Text
+    }
+}

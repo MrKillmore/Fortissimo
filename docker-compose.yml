@@ -1,0 +1,152 @@
+# Docker sammelt die Konsolenausgabe jedes Containers in einer Datei, ohne
+# Obergrenze. Fuer den Verein lesbar ist davon ohnehin nur das Ereignisprotokoll
+# in der Anwendung; hier geht es nur darum, dass die Platte nicht vollläuft.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *logging
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Nur auf dem Loopback: Host-Werkzeuge wie "dotnet ef migrations add" oder psql
+      # erreichen die Datenbank weiterhin ueber localhost, aus dem Netz nicht.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    <<: *logging
+    build:
+      # Projektverzeichnis als Kontext, damit VERSION und CHANGELOG.md ins Image
+      # kommen; was hineindarf, regelt die .dockerignore daneben.
+      context: .
+      dockerfile: dotnet/src/Fortissimo.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+      PORT: 3001
+      # Ohne TZ laeuft der Container in UTC. Die Fristen-Normalisierung in mein/
+      # (setHours(23,59,59,999)) und der "ab heute"-Filter arbeiten in Server-Lokalzeit
+      # und muessen denselben Kalendertag meinen wie das Mitglied.
+      TZ: Europe/Berlin
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: dateianhaenge
+      # Obergrenze pro Dateiupload in MB. Default 25; fuer Installationen mit
+      # grossem Notenarchiv (Partitur-PDFs, WAV-Mitschnitte) hochsetzen.
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      VEREINSNAME: ${VEREINSNAME:-Fortissimo}
+      # Bewusst ohne Default: ein fehlender Wert soll auffallen, statt still an einen
+      # offenen Entwicklungs-Posteingang umzuleiten. Fuer die Entwicklung setzt
+      # .env.example SMTP_HOST=mailpit.
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORT: ${SMTP_PASSWORT:-}
+      MAIL_ABSENDER: ${MAIL_ABSENDER:-noreply@fortissimo.local}
+      # Die Schutzschaltung vor dem Transport (siehe .env.example und
+      # Api/Mail/MailWeiche.cs). Ohne Angabe: normaler Versand - eine Installation,
+      # die niemanden erreichen soll, sagt das ausdruecklich.
+      MAIL_MODUS: ${MAIL_MODUS:-normal}
+      MAIL_UMLEITUNG_AN: ${MAIL_UMLEITUNG_AN:-}
+      APP_BASIS_URL: ${APP_BASIS_URL:-http://localhost:8080}
+      # Web-Push. Ohne diese beiden laeuft alles weiter, nur Push-Meldungen
+      # unterbleiben - die Nachricht erreicht das Mitglied dann ueber Postfach und
+      # E-Mail. Eigenes Paar erzeugen (einmalig, gehoert nicht zum Projekt):
+      #   npx web-push generate-vapid-keys
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  minio:
+    <<: *logging
+    # Nachbau von coollabsio aus dem unveraenderten MinIO-Quelltext: MinIO selbst
+    # stellt weder auf Docker Hub (seit 2026-09-13) noch auf quay.io (seit 2026-10-31)
+    # ladbare Images bereit. Auf den Digest gepinnt, weil es ein fremdes Image ist -
+    # ein neu vergebenes Tag darf keinen anderen Inhalt einschleusen.
+    image: ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Nur fuer die Entwicklung: faengt jede Mail ab und zeigt sie auf einer
+  # unauthentifizierten Weboberflaeche (Port 8025). Startet ausschliesslich mit
+  # `docker compose --profile dev up` — in Produktion zeigt SMTP_HOST auf den
+  # echten Relay-Dienst und dieser Container laeuft gar nicht erst mit.
+  mailpit:
+    <<: *logging
+    image: axllent/mailpit:v1.20.0
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+  # Die Oberflaeche: Blazor WebAssembly, von nginx statisch ausgeliefert. Der Verein
+  # und sein Logo kommen nicht mehr aus Build-Argumenten, sondern zur Laufzeit aus den
+  # Vereinsdaten des Backends - ein geaenderter Vereinsname braucht deshalb keinen
+  # neuen Image-Build mehr.
+  web:
+    <<: *logging
+    build:
+      context: .
+      dockerfile: dotnet/src/Fortissimo.Web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  proxy:
+    <<: *logging
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    environment:
+      # Der Caddyfile liest diese Variable. ":80" heisst: reines HTTP ohne Zertifikat.
+      # Produktiv setzt docker-compose.prod.yml stattdessen den FQDN ein.
+      SITE_ADDRESS: ":80"
+    ports:
+      # Loopback, damit auf einem Server nicht versehentlich ein zweiter, unverschluesselter
+      # Zugang neben 443 offensteht. Compose fuehrt "ports" beim Overlay zusammen statt sie zu
+      # ersetzen - eine hier oeffentlich veroeffentlichte Portnummer liesse sich produktiv
+      # nicht mehr zuruecknehmen.
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./reverse-proxy/Caddyfile:/etc/caddy/Caddyfile
+
+volumes:
+  db-data:
+  minio-data:

@@ -1,0 +1,121 @@
+@page "/dateien"
+@using Fortissimo.Shared.Dateianhaenge
+
+@* Der Dateibrowser: alle Dateianhaenge des Vereins an einem Ort, quer ueber die sechs
+   Entitaeten hinweg. Gegenstueck zu app/(verwaltung)/dateien/page.tsx.
+
+   Kein CRUD, kein Hochladen: Eine Datei entsteht dort, wo sie hingehoert (am Mitglied,
+   am Termin, an der Kundenakte) oder unter /dokumente. Hier wird gesucht, angesehen,
+   heruntergeladen und geloescht - und genau das macht die Seite zum Ausreisser, den der
+   Uebersichtsplan benennt: Sie laedt fuenf Nebenlisten, nur um Namen statt Schluesseln
+   zu zeigen. *@
+
+<PageTitle>Dateien</PageTitle>
+
+@* Die Seite heisst seit v3.1.16 wie ihr Punkt in der Seitenleiste ("Dateien"), nicht mehr
+   "Dateibrowser" - dieselbe Regel, die v2.2.2 fuer die uebrigen fuenf Seiten durchgesetzt
+   hat. Der `Untertitel` ist eine **Zutat** gegenueber der Vorlage (dateien/page.tsx:168):
+   Der Seitenname laesst die Frage offen, welche Dateien hier stehen, und die Antwort ist
+   der Grund, aus dem es diese Seite gibt. Als benannte Abweichung gefuehrt (Befund S3-1). *@
+<Seitenkopf Titel="Dateien"
+            Untertitel="Alle Dateien des Vereins — auch die, die an einem Mitglied, einem Termin oder einer Kundenakte hängen" />
+
+@* KEIN `DruckTitel` an der Tabelle: Die Vorlage setzt keinen, und eine gedruckte Liste
+   aller 1139 Notendateien waere kein Dokument, sondern ein Papierstapel. Als benannte
+   Auslassung gefuehrt.
+
+   Die Zeilenaktionen brauchen hier kein eigenes `@onclick:stopPropagation` - `Tabelle`
+   traegt es seit 4c am umschliessenden <div>. Ohne das feuerte bei jedem Klick auf
+   "Löschen" zusaetzlich der Zeilenklick und oeffnete die Vorschau hinter der Rueckfrage. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(dateien.Count == 0)"
+             LeerText="Noch keine Dateien vorhanden.">
+    @* `KeinInhaltText` ist die Antwort auf Befund B2: `Ladezustand.Leer` haengt an der
+       UNGEFILTERTEN Liste, die Tabelle bekommt die gefilterte - wer eine Kategorie ohne
+       Dateien waehlte, sah eine Kopfzeile, darunter nichts und "0-0 von 0". Der Satz ist
+       derselbe wie in der `Dateiliste` ("Keine Dateien in dieser Kategorie."), damit sich
+       die beiden Dateilisten gleich verhalten; er steht an der Stelle der Zeilen, nicht
+       ueber der Tabelle. *@
+    @* `Vorauswahl`/`VorauswahlWiederhergestellt`: dieselbe Mechanik wie der Mitgliedsstatus
+       auf /mitglieder. Ohne sie stand der Kategoriefilter nach jedem Ausflug in eine Datei
+       wieder auf "alle" - Suchtext, Seite und Sortierung kamen zurueck, die Kategorie nicht
+       (Nutzer am 2026-09-20). Die `Tabelle` merkt den Wert nur als Zeichenkette; was er
+       bedeutet, weiss allein diese Seite. *@
+    @* `Auswahl`/`AuswahlChanged` schalten die Kontrollkaestchen ein (Wunsch des Nutzers vom
+       2026-09-20). Der Zeilenklick fuehrt weiterhin auf die Metadaten - das Kaestchen
+       markiert, die Zeile oeffnet; beides nebeneinander ist die gewohnte Aufteilung. *@
+    <Tabelle T="DateianhangDto" SpeicherId="dateien" Items="@Gefiltert" Spalten="@Spalten"
+             ZeileGewaehlt="@Oeffnen" KeinInhaltText="Keine Dateien in dieser Kategorie."
+             Vorauswahl="@(filterId?.ToString())" VorauswahlWiederhergestellt="@FilterWiederhergestellt"
+             Auswahl="@auswahl" AuswahlChanged="@AuswahlGeaendert">
+        @* Der Kategoriefilter stand bis v3.1.16 in einer eigenen `Flaeche` mit `Feldgruppe`
+           ueber der Liste. Er grenzt die Liste ein und gehoert damit neben das Suchfeld -
+           Wunsch des Nutzers vom 2026-09-16, derselbe wie auf /mitglieder und /protokoll.
+
+           Der Breitendeckel bleibt noetig: Das `Auswahlfeld` traegt seit 4c einen
+           `d-flex flex-grow-1`-Umschlag und zoege in dieser Flexzeile sonst die ganze
+           Breite an sich. *@
+        <WerkzeugeLinks>
+            <Auswahlfeld Label="Kategorie" Name="kategoriefilter" Eintraege="@Kategorien"
+                         Wert="@filterId" WertChanged="@FilterGewaehlt" InLeiste="true"
+                         MinBreite="11rem" Breite="18rem" />
+        </WerkzeugeLinks>
+        @* Hochgeladen wird auf /dokumente - hier gibt es dafuer nur den Weg dorthin.
+           Diese Liste zeigt alle Dateien des Vereins, auch die an einem Mitglied oder
+           einem Termin; eine Datei ohne Bezug entsteht dort, wo sie hingehoert. Seit
+           v3.1.16 ist das der einzige Zugang zu jener Seite, die Seitenleiste fuehrt
+           nicht mehr hin. *@
+        <Werkzeuge>
+            @* Die Sammelaktionen erscheinen ERST mit einer Markierung und verschwinden mit
+               ihr wieder - drei Knoepfe, die ohne markierte Zeile nichts tun koennten,
+               stuenden sonst dauerhaft in der Leiste und waeren gesperrt. Die Zahl steht
+               davor: Wer auf Seite 3 blaettert, sieht sonst nicht, wie viel er weiter
+               vorn markiert hat.
+
+               Die Aufschriften nennen die Zahl NICHT noch einmal ("Löschen", nicht
+               "3 löschen") - die Leiste bricht auf dem Telefon ohnehin um, und drei
+               Knoepfe mit derselben Zahl darin lesen sich als Wiederholung. Die Rueckfrage
+               dahinter nennt sie im Satz. *@
+            @if (auswahl.Count > 0)
+            {
+                <span class="fs-auswahlzahl">@auswahl.Count ausgewählt</span>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Class="fs-sammel-kategorie"
+                           StartIcon="@Icons.Material.Filled.Sell"
+                           OnClick="@KategorieSammelAendern">Kategorie ändern</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Class="fs-sammel-herunterladen"
+                           StartIcon="@Icons.Material.Filled.Download"
+                           OnClick="@SammelHerunterladen">Herunterladen</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                           Class="fs-sammel-loeschen" StartIcon="@Icons.Material.Filled.Delete"
+                           OnClick="@SammelLoeschen">Löschen</MudButton>
+                @* Wie auf /termine: ein `MudDivider`, nicht ein eigenes Element - die Farbe
+                   und die Staerke des Strichs kommen von dort, die Klasse sagt nur, wie hoch
+                   er sein darf. *@
+                <MudDivider Vertical="true" FlexItem="true" Class="fs-werkzeugtrenner" />
+            }
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Upload" Href="/dokumente">Hochladen</MudButton>
+        </Werkzeuge>
+        <Zeilenaktionen>
+            @{ var art = Dateiarten.Aus(context.Dateiname, context.MimeType); }
+            @* Bilder gehoeren zu "Anzeigen", nicht zu "Abspielen". Wichtig ist die Form der
+                       Bedingung: Sie zaehlt die Arten EINZELN auf - wer der Aufzaehlung `Dateiart`
+                       einen Wert hinzufuegt, muss deshalb HIER mitziehen, sonst bekommt die neue
+                       Art lautlos keinen Knopf. Genau das ist mit `Bild` passiert (Nutzer am
+                       2026-09-17: "bei logo.gif bekomme ich kein anzeigen button"). *@
+            @if (art is Dateiart.Pdf or Dateiart.Bild)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" Class="fs-anzeigen"
+                           OnClick="@(() => DialogService.ZeigeVorschau(context))">Anzeigen</MudButton>
+            }
+            else if (art is Dateiart.Audio or Dateiart.Video)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" Class="fs-abspielen"
+                           OnClick="@(() => DialogService.ZeigeVorschau(context))">Abspielen</MudButton>
+            }
+            <MudButton Size="Size.Small" Variant="Variant.Text"
+                       OnClick="@(() => Herunterladen(context))">Herunterladen</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                       OnClick="@(() => Loeschen(context))">Löschen</MudButton>
+        </Zeilenaktionen>
+    </Tabelle>
+</Ladezustand>

@@ -1,0 +1,49 @@
+@page "/statistik/ausruestung"
+
+@* Gegenstueck zu app/(verwaltung)/statistik/ausruestung/page.tsx.
+
+   **Keine Eingrenzung nach Zeitraum oder Population** - der Endpunkt ist parameterlos,
+   und die Oberflaeche erfindet dafuer nichts (Entscheidung des Nutzers vom 2026-09-11).
+
+   Die Vorlage zeichnet den Verbleib als RING, nicht als Torte - nachgesehen am
+   2026-09-12. Die Torte hat in der ganzen Vorlage genau einen Nutzer, und der ist
+   /instrumententypen. *@
+
+<PageTitle>Statistik: Ausrüstung</PageTitle>
+
+<StatistikKopf Aktiv="ausruestung" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@d.Gesamtanzahl.ToString()" Beschriftung="Gegenstände" />
+            <Kennzahl Wert="@d.Ausgegeben.ToString()" Beschriftung="ausgegeben" />
+            <Kennzahl Wert="@d.ImLager.ToString()" Beschriftung="im Lager" />
+            <Kennzahl Wert="@Anzeige.Euro(d.AnschaffungswertGesamtCent)" Beschriftung="Anschaffungswert" />
+        </div>
+
+        @* data-diagramm traegt die Ueberschrift als Auszeichnung an der Kachel selbst -
+           ohne den Haken koennte ein Test nur pruefen, dass IRGENDWO eine Balkenzeile
+           steht, und die beiden Balkenlisten liessen sich vertauschen, ohne dass ein Test
+           rot wuerde (Befund B2 der Nachpruefung von 4c). *@
+        <div class="fs-diagrammgitter mb-4">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Wo die Ausrüstung ist" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Wo die Ausrüstung ist</MudText>
+                <Ring Daten="@Verbleib(d)" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Je Art" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Je Art</MudText>
+                <BalkenListe Daten="@JeTyp(d)" />
+            </Flaeche>
+        </div>
+
+        <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Anschaffungswert je Art" })" Abstand="false">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Anschaffungswert je Art</MudText>
+            @* Die zweite Farbe, weil die Liste direkt unter der Stueckzahl derselben Arten
+               steht und etwas anderes zeigt - dieselbe Ueberlegung wie bei Eintritten und
+               Austritten. Die Zahl steht weiterhin im Klartext daneben. *@
+            <BalkenListe Daten="@WertJeTyp(d)" Farbklasse="fs-farbe-gut" />
+        </Flaeche>
+    }
+</Ladezustand>

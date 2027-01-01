@@ -1,0 +1,29 @@
+@* Alle Zusagen eines Mitglieds, nach Jahr gefiltert. Gegenstueck zu
+   components/MitgliedZusagenListe.tsx. Status und Anwesenheit sind unmittelbar in der
+   Zeile aenderbar - dafuer traegt Spalte<T> seit dieser Aufgabe ein `Inhalt`. *@
+@* Der Jahresfilter steht in der Werkzeugleiste, nicht in einem eigenen Kasten darueber:
+   Was die Liste EINGRENZT, gehoert nach `WerkzeugeLinks` - dieselbe Regel wie auf
+   /mitglieder, /musikstuecke und /dateien (Nutzerwunsch vom 2026-09-16). Bis v3.1.33 stand
+   er hier als handgeschriebenes `<div style>` darueber (Befund O-5).
+
+   `Leer` haengt dabei auf die UNGEFILTERTE Liste um, und die Meldung zum Jahr uebernimmt
+   `KeinInhaltText`. Das ist kein Beiwerk, sondern der Kern des Umzugs: Haengt `Leer` an der
+   gefilterten Liste, verschwindet mit der Tabelle auch die Leiste - und damit der Filter,
+   der die Liste geleert hat. Ein Jahr ohne Zusagen waere eine Sackgasse. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(zusagen.Count == 0)"
+             LeerText="Für dieses Mitglied sind keine Zusagen erfasst.">
+    @* `Vorauswahl`/`VorauswahlWiederhergestellt`: Ohne sie stand das Jahr nach jedem
+       Ausflug in einen Termin wieder auf dem laufenden (Nutzer am 2026-09-20, derselbe
+       Befund wie auf /dateien). *@
+    <Tabelle T="ZusageMitTerminDto" SpeicherId="mitglied-zusagen" Items="@Gefiltert" Spalten="@Spalten"
+             DruckTitel="@($"Zusagen {jahr}")"
+             Vorauswahl="@jahr.ToString()" VorauswahlWiederhergestellt="@JahrWiederhergestellt"
+             DruckZiel="@(new Druckziel("Mitglied", MitgliedId, "dieses Mitglied"))"
+             KeinInhaltText="@($"Keine Zusagen im Jahr {jahr}.")"
+             Zeilenaktionen="@LoeschZelle">
+        <WerkzeugeLinks>
+            <Auswahlfeld Label="Jahr" Name="jahr" Eintraege="@Jahre" Wert="@jahr" WertChanged="@JahrGewaehlt"
+                         Pflicht="true" InLeiste="true" Breite="8rem" />
+        </WerkzeugeLinks>
+    </Tabelle>
+</Ladezustand>

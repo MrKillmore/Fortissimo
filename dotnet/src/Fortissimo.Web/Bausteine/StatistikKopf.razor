@@ -1,0 +1,34 @@
+@* Der gemeinsame Kopf der sieben Statistik-Seiten: Ueberschrift plus Bereichsnavigation.
+   Gegenstueck zu app/(verwaltung)/statistik/layout.tsx samt ReiterNavigation.tsx.
+
+   **Ein Baustein, KEIN verschachteltes Layout.** Ein Unterordner mit eigener
+   `_Imports.razor` und `@@layout StatistikLayout` funktioniert zwar, bricht aber den
+   Waechtertest `VerwaltungAutorisierungTests.Jede_Verwaltungsseite_traegt_das_
+   VerwaltungLayout`, der fuer JEDE routbare Seite unterhalb von
+   Fortissimo.Web.Seiten.Verwaltung ein direktes `LayoutAttribute == VerwaltungLayout`
+   verlangt. Diesen Waechter fuer eine Bequemlichkeit zu weiten waere der falsche Tausch.
+   Sieben Nutzer sind ausserdem kein "Baustein auf Vorrat".
+
+   Der Seitenkopf bleibt damit Teil jeder Seite, und `<FocusOnNavigate Selector="h1" />`
+   in Routes.razor findet nach jedem Wechsel etwas zu fokussieren. *@
+<Seitenkopf Titel="Statistik" />
+
+<nav aria-label="Statistikbereiche" class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var (kennung, text, ziel) in Bereiche)
+    {
+        @* Echte Verweise, keine Knoepfe: Ein Bereichswechsel ist eine Navigation, und ein
+           <a href> laesst sich mit dem Kontextmenue in einem neuen Tab oeffnen (Lehre 4
+           aus Plan 3). `aria-current="page"` ist die richtige Auszeichnung fuer "hier bin
+           ich" in einer Navigation - aria-pressed waere die eines Schalters.
+
+           Als Zeichenkette gesetzt, nicht als Ausdruck `aria-current="@(a == b)"`: Ein
+           `bool false` laesst Blazor das Attribut ganz weg, ein `bool true` schriebe
+           "True" (4c/4d-Lehre 4). Deshalb `Auszeichnung(...)` mit Wert oder gar nichts. *@
+        <MudButton Href="@ziel" Size="Size.Small"
+                   Variant="@(kennung == Aktiv ? Variant.Filled : Variant.Outlined)"
+                   Color="@(kennung == Aktiv ? Color.Primary : Color.Default)"
+                   UserAttributes="@Auszeichnung(kennung == Aktiv)">
+            @text
+        </MudButton>
+    }
+</nav>

@@ -1,0 +1,34 @@
+@* Ein Fehler, der NACH dem ersten erfolgreichen Laden auftritt - beim Nachfragetakt, beim
+   Neuladen nach einer Aenderung, beim Nachschlagen einer Nebenliste.
+
+   Er steht **neben** dem Inhalt, nicht an seiner Stelle: Was zuletzt erfolgreich geholt
+   wurde, bleibt sichtbar, und die Zeile sagt genau das. Das unterscheidet ihn vom
+   Fehlerzweig des `Ladezustand`, der greift, solange es noch gar nichts zu zeigen gibt.
+
+   Bis v3.1.33 war diese Ueberlegung an vier Stellen ausbuchstabiert und jedes Mal neu
+   gebaut - mit drei verschiedenen Kombinationen aus Schwere, Klasse und Abstand
+   (`Error`/`Warning`, `fs-taktfehler`/`fs-nachladefehler`, `mb-3`/`mb-4`), und der Satz
+   "Angezeigt wird der zuletzt bekannte Stand." stand dreimal woertlich im Baum
+   (Befund O-9). Die Schwere ist jetzt einheitlich `Error`: Ein fehlgeschlagenes Nachladen
+   ist ein Fehler, auch wenn der alte Stand noch dasteht. *@
+@if (Meldung is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="@($"mb-4 fs-nachladefehler {Class}")">
+        @Meldung@(MitStand ? " Angezeigt wird der zuletzt bekannte Stand." : "")
+    </MudAlert>
+}
+
+@code {
+    /// Die Meldung, oder `null` - dann steht hier nichts.
+    [Parameter] public string? Meldung { get; set; }
+
+    /// Ob der Satz "Angezeigt wird der zuletzt bekannte Stand." angehaengt wird.
+    ///
+    /// Vorgabe `true`, denn das ist der uebliche Fall. `false` gehoert dorthin, wo es
+    /// noch gar keinen Stand geben KANN - die Besetzungsuebersicht eines Termins zeigt
+    /// beim allerersten Ladeversuch sonst einen Satz ueber Zahlen, die nirgends stehen.
+    [Parameter] public bool MitStand { get; set; } = true;
+
+    /// Zusaetzliche Klassen, etwa ein anderer Abstand.
+    [Parameter] public string? Class { get; set; }
+}

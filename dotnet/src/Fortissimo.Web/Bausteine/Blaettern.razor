@@ -1,0 +1,12 @@
+@* Vor/Zurueck zwischen den Datensaetzen der Liste, aus der der Benutzer gekommen ist.
+   Vorlage: frontend/src/components/Blaettern.tsx. *@
+@if (reihenfolge is not null && Stelle > 0)
+{
+    <div class="d-flex align-center gap-2">
+        <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" aria-label="Vorheriger Eintrag"
+                       Disabled="@(Vorheriger is null)" Href="@(Vorheriger is { } v ? ZielFuer(v) : null)" />
+        <span class="fs-blaettern-stand">@Stelle / @reihenfolge.Count</span>
+        <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" aria-label="Nächster Eintrag"
+                       Disabled="@(Naechster is null)" Href="@(Naechster is { } n ? ZielFuer(n) : null)" />
+    </div>
+}

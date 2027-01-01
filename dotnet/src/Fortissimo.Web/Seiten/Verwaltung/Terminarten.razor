@@ -1,0 +1,16 @@
+@page "/terminarten"
+
+<PageTitle>Terminarten</PageTitle>
+
+<Seitenkopf Titel="Terminarten"
+            Untertitel="Preisvorschlag und Standard-Mindestbesetzung je Art von Termin" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    <Tabelle KeinInhaltText="Noch keine Terminarten angelegt." T="TerminartDto" SpeicherId="terminarten" DruckTitel="Terminarten" Items="@arten" Spalten="@Spalten"
+             ZeileGewaehlt="@(a => Bearbeiten(a))">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Bearbeiten(null))">Neue Terminart</MudButton>
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

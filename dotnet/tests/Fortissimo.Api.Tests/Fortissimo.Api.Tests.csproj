@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Fortissimo.Api/Fortissimo.Api.csproj" />
+    <!-- Der Demobestand schreibt gegen eine
+         echte Datenbank und braucht `Testdatenbank`. -->
+    <ProjectReference Include="../../src/Fortissimo.Demodaten/Fortissimo.Demodaten.csproj" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Nur zum Pruefen erzeugter PDFs in Tests (Text extrahieren) - kein Bestandteil des
+         Produktcodes, siehe PdfBeweisTests. -->
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+</Project>

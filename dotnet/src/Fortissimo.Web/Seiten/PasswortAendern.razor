@@ -1,0 +1,39 @@
+@page "/passwort-aendern"
+@layout OeffentlichLayout
+@attribute [Authorize]
+
+<PageTitle>Passwort ändern</PageTitle>
+
+@* Auf einer `Flaeche` wie die Anmeldeseite: Bis v3.1.3 stand dieses Formular nackt auf
+   dem Untergrund, waehrend /anmelden nebenan eine Karte trug - dieselbe Art Seite in zwei
+   Formen. *@
+<Flaeche Class="pa-6" Abstand="false">
+    @* HtmlTag statt Tag, siehe Anmelden.razor. *@
+    <MudText Typo="Typo.h5" GutterBottom="true" HtmlTag="h1">Passwort ändern</MudText>
+
+    <EditForm Model="@formular" OnValidSubmit="@Absenden">
+        <DataAnnotationsValidator />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="formular.AktuellesPasswort" Label="Aktuelles Passwort" InputType="InputType.Password"
+                      For="@(() => formular.AktuellesPasswort)" Class="mb-3"
+                      UserAttributes="@(new() { ["autocomplete"] = "current-password" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="formular.NeuesPasswort" Label="Neues Passwort" InputType="InputType.Password"
+                      For="@(() => formular.NeuesPasswort)" HelperText="Mindestens zwölf Zeichen." Class="mb-3"
+                      UserAttributes="@(new() { ["autocomplete"] = "new-password" })" />
+        @* WICHTIG 7 der Abschlusspruefung: die alte Oberflaeche hat drei Felder, diese hatte nur
+           zwei - ein Tippfehler im neuen Passwort fiel erst beim naechsten Anmeldeversuch auf,
+           und weil der Wechsel sofort abmeldet, war der Benutzer dann ausgesperrt. *@
+        <MudTextField Variant="Variant.Outlined" @bind-Value="formular.WiederholtesPasswort" Label="Neues Passwort wiederholen" InputType="InputType.Password"
+                      For="@(() => formular.WiederholtesPasswort)" Class="mb-3"
+                      UserAttributes="@(new() { ["autocomplete"] = "new-password" })" />
+
+        @if (fehler is not null)
+        {
+            <MudAlert Severity="Severity.Error" role="alert" Class="mb-3">@fehler</MudAlert>
+        }
+
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                   FullWidth="true" Disabled="@laeuft">
+            @(laeuft ? "Wird geändert …" : "Passwort ändern")
+        </MudButton>
+    </EditForm>
+</Flaeche>

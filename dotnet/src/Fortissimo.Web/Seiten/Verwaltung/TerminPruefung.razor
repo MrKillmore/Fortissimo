@@ -1,0 +1,27 @@
+@* Die Ansicht „Prüfen“ der Terminseite: vergangene Termine, die noch nicht abgeschlossen sind. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(termine.Count == 0)"
+             LeerText="Alle vergangenen Termine sind abgeschlossen.">
+    <Tabelle T="TerminPruefungDto" SpeicherId="termin-pruefung" Items="@Gefiltert" Spalten="@Spalten"
+             Kennung="@KennungVon" ZeileGewaehlt="@Oeffnen" DruckTitel="Termine prüfen"
+             KeinInhaltText="Keine Termine in dieser Auswahl."
+             Auswahl="@auswahl" AuswahlChanged="@AuswahlGeaendert">
+        <WerkzeugeLinks>
+            @* Die zweite Ansicht ist die gesonderte Anwesenheitsprüfung: durchgeführte Termine ohne Anwesenheiten. *@
+            <Vorauswahl T="Ansicht" Werte="@Ansichten" Wert="@ansicht" WertChanged="@Umschalten"
+                        Text="@(a => a == Ansicht.Alle ? "Alle Auffälligkeiten" : "Ohne Anwesenheit")"
+                        Kennung="@(a => a == Ansicht.Alle ? "alle" : "ohne-anwesenheit")"
+                        Zahl="@Anzahl"
+                        Beschriftung="Auswahl" />
+        </WerkzeugeLinks>
+        <Werkzeuge>
+            @* Altfälle, die nie über Rechnung und Anwesenheit verwaltet wurden, lassen sich hier abhaken: markieren
+               (oder alle sichtbaren), dann „Als abgeschlossen markieren“. Der Knopf erscheint erst mit einer Markierung. *@
+            @if (auswahl.Count > 0)
+            {
+                <span class="fs-auswahlzahl">@auswahl.Count ausgewählt</span>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="fs-sammel-abschliessen"
+                           StartIcon="@Icons.Material.Filled.TaskAlt" OnClick="@Abschliessen">Als abgeschlossen markieren</MudButton>
+            }
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

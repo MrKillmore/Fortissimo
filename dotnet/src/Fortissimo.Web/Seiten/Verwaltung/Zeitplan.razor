@@ -1,0 +1,19 @@
+@page "/zeitplan"
+@attribute [Authorize(Roles = nameof(Role.ADMINISTRATOR))]
+
+<PageTitle>Zeitplan</PageTitle>
+
+<Seitenkopf Titel="Zeitplan"
+            Untertitel="Automatische Läufe: ob sie laufen und wann" />
+
+@* Karten statt einer breiten Tabelle: Jeder Lauf hat einen Satz Beschreibung, einen Satz zum Zeitplan und
+   zwei Statuszeilen - das passt auf dem Telefon nicht in Spalten. Neue Läufe erscheinen hier von selbst,
+   sobald sie IZeitplanAufgabe umsetzen und registriert sind; an dieser Seite ändert sich dafür nichts. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(aufgaben.Count == 0)" LeerText="Es sind keine automatischen Läufe eingerichtet.">
+    @foreach (var aufgabe in aufgaben)
+    {
+        <ZeitplanKarte Aufgabe="@aufgabe" Beschaeftigt="@(beschaeftigt == aufgabe.Schluessel)"
+                       OnAktiv="@(aktiv => Umschalten(aufgabe, aktiv))"
+                       OnAusfuehren="@(() => Ausfuehren(aufgabe))" />
+    }
+</Ladezustand>

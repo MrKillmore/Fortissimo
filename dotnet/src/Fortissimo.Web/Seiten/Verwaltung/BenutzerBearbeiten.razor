@@ -1,0 +1,10 @@
+@page "/benutzer/{Id:int}/bearbeiten"
+
+<PageTitle>@(konto?.Email ?? "Benutzer")</PageTitle>
+
+<Seitenkopf Titel="@(konto?.Email ?? "Benutzer")" Untertitel="Benutzer" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(konto is null)"
+             LeerText="Dieses Benutzerkonto gibt es nicht.">
+    <BenutzerFormular Konto="@konto" Mitglieder="@mitglieder" />
+</Ladezustand>

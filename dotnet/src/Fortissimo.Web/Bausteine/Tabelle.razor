@@ -1,0 +1,202 @@
+@* Traegt vier der verbindlichen Oberflaechenregeln: durchsuchbar, nach jeder Spalte
+   sortierbar, Spaltenauswahl im Browserspeicher, keine umgebrochenen Inhalte. Diese
+   Tabelle bedient danach 34 weitere Seiten - was hier schief steht, steht ueberall schief. *@
+@typeparam T
+
+@* MudBlazor wie es kommt: "Breakpoint" faellt unterhalb der Marke automatisch in eine
+   Kartenansicht und rendert dafuer ein eigenes, per CSS verstecktes
+   "mud-table-smalldevices-sortselect" - ein <select> zum Sortieren, das ausserhalb der
+   Kartenansicht per "display:none" aus der Ansicht UND aus der Tab-Reihenfolge faellt
+   (nachgemessen: bei 1200px liefert "input.focus()" kein document.activeElement auf dieses
+   Feld, obwohl sein tabIndex weiterhin 0 ist - dieser Wert allein sagt nichts ueber echte
+   Fokussierbarkeit). Kein eigener Eingriff noetig. *@
+@* `CurrentPageChanged` und `RowsPerPageChanged` sind nicht schmueckend - derselbe Grund
+   wie bei `SortDirectionChanged` am Sortierknopf weiter unten: Blaettern aendert Zustand
+   INNERHALB des MudTable und rendert nur dieses neu. OnAfterRenderAsync der aeusseren
+   Tabelle liefe dabei nicht, und der Listenstand bliebe auf Seite 0 stehen. Genau das
+   meldete der Nutzer am 2026-09-19: von Seite 2 ins Formular und zurueck auf Seite 1. Die
+   Rueckrufe holen das Rendern der aeusseren Komponente nach; geschrieben wird danach wie
+   immer in OnAfterRenderAsync, aus genau einer Quelle.
+
+   `RowsPerPage` haengt an einem FELD, nicht an einem festen Wert: Ein fester Parameter
+   wuerde die Wahl des Benutzers beim naechsten Rendern der aeusseren Komponente wieder auf
+   die Vorgabe zuruecksetzen. *@
+@* **Das MudTable entsteht erst, wenn sein Stand bekannt ist** - und das ist keine
+   Schoenheitsfrage. `OnInitializedAsync` wartet auf den sessionStorage, und Blazor rendert
+   die Komponente an diesem `await` bereits einmal. Genau dieser Durchlauf war
+   `firstRender`: `StellWieder` verbrauchte ihn mit einem noch leeren Stand, und
+   `InitialDirection` wurde mit `None` ausgewertet - MudTable liest es nur beim ERSTEN
+   Aufbau. Gemerkte Seite und Sortierung waren im Browser damit wirkungslos, obwohl beide
+   Tests gruen standen (der Fake antwortet synchron, der sessionStorage nicht).
+   Nachgemessen am 2026-09-19: "Sortierspalte":"Nachname" vor dem Ausflug ins Formular,
+   null danach. *@
+@if (standGeladen)
+{
+    <MudTable T="T" Elevation="1" @ref="tabelle" Items="@Items" Filter="@(new Func<T, bool>(Passt))" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Sm" OnRowClick="@ZeileKlick" SortLabel="Sortieren nach"
+              MultiSelection="@(Auswahl is not null)" SelectedItems="@Auswahl" SelectedItemsChanged="AuswahlChanged"
+              RowClassFunc="@((T zeile, int _) => ZeilenKlasse?.Invoke(zeile) ?? "")"
+              CurrentPageChanged="@(_ => StateHasChanged())"
+              RowsPerPage="@(OhneBlaettern ? int.MaxValue : zeilenJeSeite)"
+              RowsPerPageChanged="@ZeilenJeSeiteGeaendert">
+        <ToolBarContent>
+            @if (!OhneSuchfeld)
+            {
+                @* Placeholder statt Label: Ein schwebendes Label braucht die Bauhoehe, die das
+                   Feld vorher auf 56 px trieb - eine Suchbox, die hoeher steht als jeder Knopf
+                   daneben. Mit Platzhalter und "Dense" sitzt sie auf Knopfhoehe (Wunsch des
+                   Nutzers vom 2026-09-15), die Hoehe selbst setzt ".fs-suche" in app.css.
+
+                   Der Platzhalter ist KEIN Ersatz fuer den Namen: Er verschwindet beim Tippen
+                   und wird von manchen Vorleseprogrammen gar nicht gelesen. Deshalb traegt das
+                   Feld zusaetzlich ein aria-label. *@
+                <MudTextField Variant="Variant.Outlined" T="string" Value="@suche" ValueChanged="@((string wert) => suche = wert)" Immediate="true"
+                              Placeholder="Suchen" InputType="InputType.Search" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              Class="fs-suche" UserAttributes="@(new Dictionary<string, object> { ["aria-label"] = "Suchen" })" />
+            }
+            @* Was die Liste EINGRENZT, steht links beim Suchfeld - was mit ihr GESCHIEHT,
+               rechts bei Drucken und Spaltenauswahl. Dieselbe Trennung wie im Formular
+               zwischen Feld und Knopf. *@
+            @WerkzeugeLinks
+            <MudSpacer />
+            @* Platz fuer die Handlungen dieser Liste - allen voran das Anlegen. Sie stehen hier
+               und nicht im Seitenkopf: Wer eine Liste durchsucht, legt aus derselben Leiste
+               heraus an, in der er auch druckt und Spalten waehlt. *@
+            @Werkzeuge
+            @if (DruckTitel is not null)
+            {
+                <DruckKnopf Titel="@DruckTitel" Spalten="@DruckSpalten" Zeilen="@DruckZeilen" Ziel="@DruckZiel" />
+            }
+            @* Spaltenauswahl im Browserspeicher, nie auf dem Server - siehe Spaltenspeicher.cs.
+
+               `fs-spaltenwahl` blendet sie unterhalb von 960 px aus (app.css). Genau dort faellt
+               die MudTable oben in die Kartenansicht (Breakpoint="Sm"), und eine Karte zeigt
+               ohnehin jedes Feld untereinander - es gibt keine Spalten mehr, die zu waehlen
+               waeren. Bis zum 2026-09-15 stand die Auswahl auch dort, und das Menue klappte auf
+               dem Telefon ueber die halbe Seite auf (Befund B-14 des Nutzers).
+
+               **Hier ist CSS ausnahmsweise richtig**, anders als bei den beiden
+               Navigationsknoepfen im VerwaltungLayout: Dort ging es um zwei Knoepfe, von denen je
+               einer falsch WAERE; hier faellt schlicht einer weg. `display: none` nimmt ihn auch
+               aus der Tab-Reihenfolge (nachgemessen an MudBlazors eigenem
+               "mud-table-smalldevices-sortselect", siehe Kommentar oben), und MudMenu setzt kein
+               eigenes display als Inline-Style, das die Klasse ueberstimmen koennte. Der Weg ueber
+               MudHidden scheidet aus: Es kennt seinen Breakpoint nur aus einer Browsermessung und
+               rendert in bUnit GAR NICHTS - damit faellt die Spaltenauswahl aus jedem Test heraus. *@
+            <MudMenu Icon="@Icons.Material.Filled.ViewColumn" AriaLabel="Spalten auswählen" Dense="true" Class="fs-spaltenwahl">
+                @foreach (var spalte in Spalten)
+                {
+                    <MudMenuItem AutoClose="false">
+                        <MudCheckBox T="bool" Value="@(!stand.Verborgen.Contains(spalte.Titel))"
+                                     ValueChanged="@(_ => Umschalten(spalte))" Label="@spalte.Titel" Dense="true" />
+                    </MudMenuItem>
+                }
+            </MudMenu>
+        </ToolBarContent>
+        <HeaderContent>
+            @foreach (var spalte in Sichtbare)
+            {
+                <MudTh>
+                    @* Ein echtes <button> statt des blossen Klick-Bereichs von
+                       MudTableSortLabel: Nur so ist die Spaltensortierung mit der Tastatur zu
+                       erreichen (Tab, Enter/Leertaste) - ein <span @onclick> ist es nicht. *@
+                    @* SortDirectionChanged ist nicht schmueckend: Ein Sortierklick aendert Zustand
+                       INNERHALB des MudTable und rendert nur dieses neu - OnAfterRenderAsync der
+                       aeusseren Tabelle liefe dabei nicht, und die gemerkte Reihenfolge bliebe die
+                       unsortierte (Befund B1 der Nachpruefung von 4c). Der Rueckruf holt das
+                       Rendern der aeusseren Komponente nach; geschrieben wird danach wie immer in
+                       OnAfterRenderAsync, aus genau einer Quelle. *@
+                    @* `SortLabel` benennt die Spalte, `InitialDirection` stellt die gemerkte
+                       Sortierung wieder her. Beides gehoert HIERHER und nicht in den Code:
+                       Einen Komponentenparameter von aussen zu setzen verbietet der
+                       Blazor-Analysator (BL0005) - im Markup der Elternkomponente ist es der
+                       vorgesehene Weg. *@
+                    <MudTableSortLabel T="T" SortBy="@(new Func<T, object>(zeile => new SortSchluessel(zeile, spalte)))"
+                                       SortLabel="@spalte.Titel" InitialDirection="@Anfangsrichtung(spalte)"
+                                       SortDirectionChanged="@(_ => StateHasChanged())">
+                        <button type="button" class="fs-sortknopf">@spalte.Titel</button>
+                    </MudTableSortLabel>
+                </MudTh>
+            }
+            @* Leere Kopfzelle ueber den Zeilenaktionen - wie in Grid.tsx:284. Sie traegt keinen
+               Sortierknopf: Es gibt nichts zu sortieren. *@
+            @if (Zeilenaktionen is not null)
+            {
+                <MudTh></MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            @foreach (var spalte in Sichtbare)
+            {
+                <MudTd Class="fs-nowrap" DataLabel="@spalte.Titel">
+                    @if (spalte.Inhalt is not null) { @spalte.Inhalt(context) } else { @spalte.Text(context) }
+                </MudTd>
+            }
+            @if (Zeilenaktionen is not null)
+            {
+                @* DataLabel="Aktionen": Unterhalb Breakpoint.Sm faellt MudTable in die
+                   Kartenansicht und beschriftet jede Zelle ueber data-label. Die Kopfzelle ist
+                   bewusst leer, es gibt also keinen Titel zum Uebernehmen - ohne diesen festen
+                   Text stuende die Aktionszelle auf dem Telefon unbeschriftet da.
+
+                   Das @onclick:stopPropagation am umschliessenden <div> ist nicht schmueckend:
+                   Ohne es feuert ein Klick auf den Loeschknopf ZUSAETZLICH den Zeilenklick
+                   (gemessen: aktion=1 zeile=1), und eine Seite mit beidem - 4d baut genau das
+                   mit der Zusagen- und der Anwesenheitsliste am Termin - blendete die Rueckfrage
+                   ein und navigierte gleichzeitig weg. Die Vorlage verhindert es an derselben
+                   Stelle (Grid.tsx:314, onClick={(event) => event.stopPropagation()}). Am
+                   <div> und nicht an der MudTd, weil Blazor die Direktive nur an echten
+                   Elementen zulaesst, nicht an Komponenten. *@
+                <MudTd Class="fs-nowrap" DataLabel="Aktionen">
+                    <div @onclick:stopPropagation="true">@Zeilenaktionen(context)</div>
+                </MudTd>
+            }
+        </RowTemplate>
+        @* Punkt 0a des Plans, in der Handpruefung von 4d bestaetigt: Eine leer GEFILTERTE
+           Tabelle sagte gar nichts. `Ladezustand.Leer` auf den Seiten haengt an der
+           UNGEFILTERTEN Liste - wer sucht und nichts findet, sah einen leeren tbody und im
+           Blaetterwerk "0-0 von 0". Der Satz gehoert hierher und nicht auf 34 Seiten einzeln.
+
+           `KeineTreffer` statt eines blossen Textes im Block: `NoRecordsContent` rendert auch
+           dann, wenn die Liste SELBST leer ist - und dort gehoert weiterhin der `LeerText` der
+           Seite hin ("Noch keine Kunden angelegt."), nicht die Unterstellung einer Suche, die
+           der Benutzer nicht gemacht hat. *@
+        <NoRecordsContent>
+            @if (KeineTreffer)
+            {
+                <MudText Typo="Typo.body2" Class="fs-keine-treffer my-4 mud-text-secondary">
+                    @($"Keine Treffer für „{suche}“.")
+                </MudText>
+            }
+            @* Ist `Items` schon leer hereingekommen, greift `KeineTreffer` nicht (es verlangt
+               `Items.Count > 0`) - und bei einem Filter VOR der Tabelle greift auch der
+               `LeerText` der Seite nicht, denn der haengt an der ungefilterten Liste. Genau
+               dort stand bisher nichts (Befund B2). Der Satz kommt von der Seite, weil nur sie
+               weiss, was sie filtert. *@
+            else if (KeinInhaltText is not null)
+            {
+                <MudText Typo="Typo.body2" Class="fs-keine-treffer my-4 mud-text-secondary">
+                    @KeinInhaltText
+                </MudText>
+            }
+        </NoRecordsContent>
+        @* Geblaettert statt virtualisiert: Die abzuloesende Oberflaeche blaettert bewusst
+           (frontend/src/components/Grid.tsx, pageSize = 25) - dieselbe Voreinstellung hier,
+           damit eine Liste mit tausenden Zeilen (etwa die Termine nach der Altdatenuebernahme)
+           nicht das gesamte DOM auf einmal traegt. *@
+        @* Das @if gehoert HINEIN, nicht um den PagerContent herum: MudTable nimmt seine
+           Inhaltsbloecke nur als unmittelbare Kinder an, ein @if darum bricht den Build mit
+           "RZ9996: Unrecognized child content inside component 'MudTable'". Und der Pager
+           allein genuegt nicht - ohne RowsPerPage oben faellt MudTable auf seine eigene
+           Vorgabe von 10 Zeilen zurueck, also auf WENIGER als vorher (am 2026-09-12 mit
+           105 Zeilen gemessen). *@
+        <PagerContent>
+            @if (!OhneBlaettern)
+            {
+                <MudTablePager PageSizeOptions="@ZeilenOptionen" RowsPerPageString="Zeilen pro Seite:"
+                               InfoFormat="{first_item}-{last_item} von {all_items}" />
+            }
+        </PagerContent>
+    </MudTable>
+}

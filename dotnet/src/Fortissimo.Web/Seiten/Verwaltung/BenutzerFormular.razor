@@ -1,0 +1,114 @@
+@* Eine eigene SEITE, kein Dialog (Vorgabe vom 2026-09-15: alle Formulare sind Einzelseiten). Zwei Gesichter:
+   Beim Anlegen ein Passwortfeld, beim Bearbeiten der Aktiv-Schalter und das Zuruecksetzen.
+   Ein Passwortfeld im Bearbeiten-Fall waere eine Aufforderung, das Passwort eines anderen
+   zu ueberschreiben, ohne es zu wollen. *@
+@* Beim Anlegen ist auch das Passwort Pflicht, beim Bearbeiten gibt es das Feld nicht. *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="/benutzer" Speichern="@Speichern" Model="@this" Class="fs-benutzer"
+                Pflichtfelder="@(Konto is null && !einladungSenden ? new[] { email, passwort } : new[] { email })">
+    <Feldgruppe Titel="Konto" Class="@(Konto is null ? null : "mb-4")">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="email" Label="E-Mail" InputType="InputType.Email" Required="true"
+                      RequiredError="E-Mail-Adresse ist erforderlich" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "email" })" />
+
+        <MudSelect Variant="Variant.Outlined" T="Role" Value="@rolle" ValueChanged="@(r => rolle = r)" Label="Rolle"
+                   Dense="true" Margin="Margin.Dense" Class="mb-3">
+            @foreach (var moeglich in Rollen.Alle)
+            {
+                <MudSelectItem T="Role" Value="@moeglich">@Rollen.Text(moeglich)</MudSelectItem>
+            }
+        </MudSelect>
+
+        @* Kein `@bind-Wert`: Die Wahl eines Mitglieds schlaegt beim Anlegen dessen
+           E-Mail-Adresse vor, und dafuer muss sie bemerkt werden. *@
+        <Auswahlfeld Label="Mitglied" Name="mitglied" Eintraege="@Mitglieder" Wert="@mitgliedId"
+                     WertChanged="@MitgliedGewaehlt" ZielFuer="@ZumMitglied" />
+
+        @if (Konto is not null)
+        {
+            <MudCheckBox @bind-Value="aktiv" Label="Konto aktiv" Dense="true" />
+        }
+    </Feldgruppe>
+
+    @* Zwei Wege, einer davon vorbelegt (Entscheidung des Nutzers vom 2026-09-16): Entweder
+       die Person bekommt eine Mail mit einem Link und vergibt ihr Passwort selbst - dann
+       braucht hier niemand eines einzugeben oder weiterzureichen -, oder es wird von Hand
+       vergeben wie bisher. Das Passwortfeld erscheint deshalb nur im zweiten Fall: Ein
+       Feld, dessen Inhalt niemand je erfaehrt, waere eine sinnlose Pflichtangabe. *@
+    @if (Konto is null)
+    {
+        <Feldgruppe Titel="Zugang" Class="mb-0">
+            <MudCheckBox @bind-Value="einladungSenden" Label="Zugangsdaten per E-Mail senden" Dense="true"
+                         UserAttributes="@(new() { ["name"] = "einladung-senden" })" />
+            <MudText Typo="Typo.caption" Class="d-block mb-3">
+                @if (einladungSenden)
+                {
+                    <text>
+                        Die Person bekommt einen Link, über den sie ihr Passwort selbst vergibt. Der Link gilt
+                        sieben Tage; danach lässt sich über „Passwort vergessen" ein neuer anfordern.
+                    </text>
+                }
+                else
+                {
+                    <text>
+                        Ohne Mail musst du das Passwort unten selbst vergeben und der Person weitergeben.
+                    </text>
+                }
+            </MudText>
+
+            @if (!einladungSenden)
+            {
+                <div class="d-flex gap-2 align-end flex-wrap">
+                    <MudTextField Variant="Variant.Outlined" @bind-Value="passwort" Label="Passwort" Required="true"
+                                  RequiredError="Passwort ist erforderlich" Class="flex-grow-1"
+                                  UserAttributes="@(new() { ["name"] = "passwort" })" />
+                    <MudButton Variant="Variant.Outlined" OnClick="@(() => passwort = Passwortgenerator.Erzeuge())"
+                               Class="mb-3">Erzeugen</MudButton>
+                </div>
+                <MudText Typo="Typo.caption" Class="d-block">
+                    Mindestens @Passwortregeln.Mindestlaenge Zeichen. Notiere es dir und gib es der Person persönlich
+                    weiter — es lässt sich später nicht mehr anzeigen. Beim ersten Anmelden muss sie es ändern.
+                </MudText>
+            }
+        </Feldgruppe>
+    }
+    else
+    {
+        <Feldgruppe Titel="Passwort zurücksetzen" Class="mb-0">
+            <div class="d-flex gap-2 align-end flex-wrap">
+                <MudTextField Variant="Variant.Outlined" @bind-Value="neuesPasswort" Label="Neues Passwort" Class="flex-grow-1"
+                              UserAttributes="@(new() { ["name"] = "neues-passwort" })" />
+                <MudButton Variant="Variant.Outlined" OnClick="@(() => neuesPasswort = Passwortgenerator.Erzeuge())"
+                           Class="mb-3">Erzeugen</MudButton>
+            </div>
+            <MudText Typo="Typo.caption" Class="d-block mb-2">
+                Mindestens @Passwortregeln.Mindestlaenge Zeichen. Gib es der Person persönlich weiter — beim
+                nächsten Anmelden muss sie es ändern.
+            </MudText>
+            @* Derselbe Weg wie beim Anlegen: Statt das gesetzte Passwort weiterzureichen,
+               bekommt die Person einen Link und vergibt selbst eines. Hier bleibt das
+               Passwortfeld sichtbar - es wird ohnehin gebraucht, denn das bisherige muss
+               in jedem Fall ungueltig werden, auch wenn die Mail nie ankommt. *@
+            <MudCheckBox @bind-Value="einladungSenden" Label="Zugangsdaten per E-Mail senden" Dense="true"
+                         UserAttributes="@(new() { ["name"] = "einladung-senden" })" />
+            @* MudButton rendert ButtonType.Button als Voreinstellung und loest das umgebende
+               <form> der FormularSeite also nicht aus - das Zuruecksetzen speichert das Konto
+               nicht nebenbei mit. *@
+            <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@(neuesPasswort.Length < Passwortregeln.Mindestlaenge)"
+                       OnClick="@PasswortSetzen">Passwort setzen</MudButton>
+        </Feldgruppe>
+
+        @* Eigene Gruppe, nicht als dritter Knopf zwischen Speichern und Zuruecksetzen:
+           Loeschen ist etwas anderes als Bearbeiten - und anders als "Konto aktiv" oben
+           laesst es sich nicht zuruecknehmen. Deshalb steht daneben, was bleibt. *@
+        <Feldgruppe Titel="Konto löschen" Class="mt-4 mb-0">
+            <MudText Typo="Typo.caption" Class="d-block mb-2">
+                Das zugeordnete Mitglied bleibt bestehen und verliert nur seinen Zugang.
+                Soll die Person sich später wieder anmelden können, genügt es, den Haken
+                „Konto aktiv" zu entfernen — das lässt sich rückgängig machen, das Löschen nicht.
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="@Loeschen"
+                       UserAttributes="@(new() { ["name"] = "konto-loeschen" })">Benutzerkonto löschen</MudButton>
+        </Feldgruppe>
+    }
+
+</FormularSeite>

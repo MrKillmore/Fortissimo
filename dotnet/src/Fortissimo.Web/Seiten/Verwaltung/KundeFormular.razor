@@ -1,0 +1,56 @@
+@* Die Formularfelder des Kunden - einmal fuer Anlegen und Bearbeiten. `Kunde` null heisst
+   anlegen; dann fehlen das Statusfeld (CreateKundeDto kennt es nicht, der Server setzt
+   ERSTANFRAGE) und die sieben Vorbelegungen fuer neue Termine, genau wie in der Vorlage.
+
+   Die Gliederung ist dieselbe wie am Mitglied (Person / Anschrift / ...): gleiche Sache,
+   gleiche Form. *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/kunden" Model="@this" Class="fs-kunde"
+               SpeichernText="@(Kunde is null ? "Anlegen" : "Speichern")"
+               Pflichtfelder="@(new[] { name })">
+    <Feldgruppe Titel="Kunde">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="name" Label="Name" Required="true" RequiredError="Name ist erforderlich"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "name" })" />
+
+        @if (Kunde is not null)
+        {
+            <Auswahlfeld Label="Status" Name="status" Eintraege="@Statuswerte" @bind-Wert="statusId" Pflicht="true" />
+        }
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="ansprechpartner" Label="Ansprechpartner" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "ansprechpartner" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Anschrift" Class="@(Kunde is null ? "mb-0" : null)">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="strasse" Label="Straße" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "strasse" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="plz" Label="PLZ" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "plz", ["inputmode"] = "numeric" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="ort" Label="Ort" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "ort" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="telefon" Label="Telefon" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "telefon", ["inputmode"] = "tel" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="email" Label="E-Mail" InputType="InputType.Email" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "email" })" />
+    </Feldgruppe>
+
+    @if (Kunde is not null)
+    {
+        <Feldgruppe Titel="Vorbelegung für neue Termine" Class="mb-0">
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardAuftrittsort" Label="Standard-Auftrittsort" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-auftrittsort" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardAuftrittsortUhrzeit" Label="Standard-Auftrittsort-Uhrzeit" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-auftrittsort-uhrzeit" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardTreffpunkt" Label="Standard-Treffpunkt" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-treffpunkt" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardTreffpunktUhrzeit" Label="Standard-Treffpunkt-Uhrzeit" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-treffpunkt-uhrzeit" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardAblaufplan" Label="Standard-Ablaufplan" Lines="3" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-ablaufplan" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardDauerGesamt" Label="Standard-Dauer gesamt (Minuten)" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-dauer-gesamt", ["inputmode"] = "numeric" })" />
+            <MudTextField Variant="Variant.Outlined" @bind-Value="standardDauerAuftritt" Label="Standard-Dauer Auftritt (Minuten)" Class="mb-3"
+                          UserAttributes="@(new() { ["name"] = "standard-dauer-auftritt", ["inputmode"] = "numeric" })" />
+        </Feldgruppe>
+    }
+
+</FormularSeite>

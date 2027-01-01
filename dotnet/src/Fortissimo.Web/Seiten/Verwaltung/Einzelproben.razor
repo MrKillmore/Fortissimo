@@ -1,0 +1,68 @@
+@page "/probenreihen/{Id:int}"
+@using Fortissimo.Shared
+@using Fortissimo.Shared.Einzelproben
+
+@* Die Einzeltermine einer Probenreihe. Gegenstueck zu
+   app/(verwaltung)/probenreihen/[id]/page.tsx.
+
+   Es gibt KEIN `GET probenreihen/{id}` - der Controller kennt nur die Liste (am
+   2026-09-12 nachgesehen). Die Seite holt deshalb alle Reihen und sucht ihre heraus,
+   wortgleich zur Vorlage. *@
+
+<PageTitle>@Titel</PageTitle>
+
+<Seitenkopf Titel="@Titel">
+    <Aktionen>
+        <MudButton Variant="Variant.Outlined" Href="/probenreihen">Zur Übersicht</MudButton>
+    </Aktionen>
+</Seitenkopf>
+
+@if (reiheFehlt)
+{
+    <MudAlert Severity="Severity.Warning" UserAttributes="@(new() { ["role"] = "alert" })">
+        Diese Probenreihe gibt es nicht.
+    </MudAlert>
+}
+else
+{
+    @* Die Anlegezeile: nur ein Datum, wie in der Vorlage. Alles Weitere setzt man beim
+       Bearbeiten. Kein `FormularDialog` dafuer - ein Dialog fuer ein einziges Feld waere
+       mehr Weg als Formular, und die Vorgabe "Formulare oeffnen eigenstaendig" zielt auf
+       MASKEN, nicht auf eine Schnelleingabe. *@
+    <Flaeche>
+        <Feldgruppe Titel="Neue Einzelprobe" Class="mb-0">
+            <div class="d-flex align-center gap-3 flex-wrap">
+                <MudDatePicker Variant="Variant.Outlined" @bind-Date="neuesDatum" Label="Datum" DateFormat="dd.MM.yyyy"
+                               UserAttributes="@(new() { ["name"] = "neues-datum" })" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mb-3 fs-anlegen"
+                           Disabled="@(neuesDatum is null || legtAn)" OnClick="@Anlegen">Anlegen</MudButton>
+            </div>
+        </Feldgruppe>
+    </Flaeche>
+
+    @* Ein fehlgeschlagenes NACHladen loescht die schon gefuellte Seite nicht: Die Meldung
+       steht neben dem stehenbleibenden Inhalt, nicht an seiner Stelle. Muster aus
+       `NachrichtDetail` (Commit 56ea94a) - dort war es der Nachfragetakt, hier das
+       Neuladen nach dem Anlegen, Bearbeiten oder Loeschen. Solange noch nichts geladen
+       ist, bleibt es beim Fehlerzweig des `Ladezustand`. *@
+    @if (nachladefehler is not null)
+    {
+        <Nachladefehler Meldung="@nachladefehler" />
+    }
+
+    <Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(proben.Count == 0)"
+                 LeerText="Noch keine Einzelproben angelegt.">
+        <Tabelle T="EinzelprobeDto" SpeicherId="probenreihe-termine" Items="@proben" Spalten="@Spalten"
+                 ZeileGewaehlt="@Bearbeiten" DruckTitel="@($"Einzelproben {reihe?.Wert}")">
+            <Zeilenaktionen>
+                @* Der Verweis auf die Anwesenheitsliste. In der Vorlage haengt er am
+                   DATUM der Zeile - hier als eigene Zeilenaktion, weil ein Verweis in
+                   einer Tabellenzelle mit dem Zeilenklick um denselben Klick streitet. *@
+                <MudButton Size="Size.Small" Variant="Variant.Text" Class="fs-anwesenheit"
+                           Href="@($"/einzelproben/{context.Id}")">Anwesenheit</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error"
+                           OnClick="@(() => Loeschen(context))">Löschen</MudButton>
+            </Zeilenaktionen>
+        </Tabelle>
+    </Ladezustand>
+}

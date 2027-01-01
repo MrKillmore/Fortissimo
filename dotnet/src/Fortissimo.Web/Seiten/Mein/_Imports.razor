@@ -1,0 +1,7 @@
+@* Gilt fuer jede .razor-Datei in diesem Ordner, auch kuenftige - ohne dass jede einzelne
+   Seite selbst an "@layout MitgliedLayout" denken muss. Behebt einen Befund aus
+   Korrekturrunde 1 zu Aufgabe 7, der eigentlich zu Aufgabe 4 gehoert: MitgliedLayout
+   (untere Reiterleiste, Abzeichen fuer offene Zusagen, eigene PasswortWache) existierte
+   seit Aufgabe 4, wurde aber nirgends verwendet - jede Seite hier lief unbemerkt unter dem
+   Layout-Fallback des Routers (OeffentlichLayout, siehe Routes.razor), ohne Navigation. *@
+@layout MitgliedLayout

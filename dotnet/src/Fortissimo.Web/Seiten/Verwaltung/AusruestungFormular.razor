@@ -1,0 +1,44 @@
+@* Eine eigene SEITE, kein Dialog (Vorgabe des Nutzers vom 2026-09-15: "ALLE Formulare
+   sollen Einzelseiten sein"). Elf Felder in einer Spalte - auf dem Telefon ist das die
+   einzige Anordnung, die traegt; die drei Feldgruppen gliedern sie in "was ist das",
+   "was hat es gekostet" und "wer hat es". *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/ausruestungsgegenstaende" Model="@this"
+               Class="fs-ausruestung">
+    <Feldgruppe Titel="Gegenstand">
+        <Auswahlfeld Label="Ausrüstungstyp" Name="ausruestungstyp" Eintraege="@Typen"
+                     @bind-Wert="ausruestungstypId" Pflicht="true" />
+        <Auswahlfeld Label="Instrumententyp" Name="instrumententyp" Eintraege="@Instrumententypen"
+                     @bind-Wert="instrumententypId" />
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="auspraegung" Label="Ausprägung" Class="mb-3"
+                      HelperText="Größe, Farbe, Marke — was den Gegenstand unterscheidet."
+                      UserAttributes="@(new() { ["name"] = "auspraegung" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="inventarnummer" Label="Inventarnummer" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "inventarnummer" })" />
+
+        @if (Stueck is not null)
+        {
+            <MudCheckBox @bind-Value="ausgemustert" Label="Ausgemustert" Dense="true" />
+        }
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Anschaffung">
+        @* UserAttributes mit "name": wie bei den MudTextField-Feldern oben - ohne einen
+           stabilen Selektor faende ein Test das Feld nur ueber seine (uebersetzbare)
+           Beschriftung. *@
+        <MudDatePicker Variant="Variant.Outlined" @bind-Date="anschaffungsdatum" Label="Anschaffungsdatum" Class="mb-3"
+                       Editable="true" Margin="Margin.Dense"
+                       UserAttributes="@(new() { ["name"] = "anschaffungsdatum" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="anschaffungspreisEuro" Label="Anschaffungspreis (€)" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "preis", ["inputmode"] = "decimal" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Ausgabe" Class="mb-0">
+        <Auswahlfeld Label="Ausgegeben an" Name="mitglied" Eintraege="@Mitglieder"
+                     @bind-Wert="ausgegebenAnMitgliedId" ZielFuer="@ZumMitglied" />
+        <MudDatePicker Variant="Variant.Outlined" @bind-Date="ausgabedatum" Label="Ausgabedatum" Class="mb-3"
+                       Editable="true" Margin="Margin.Dense"
+                       UserAttributes="@(new() { ["name"] = "ausgabedatum" })" />
+    </Feldgruppe>
+
+</FormularSeite>

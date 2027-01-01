@@ -1,0 +1,17 @@
+@page "/termine/{TerminId:int}/kundenpost/{Art}/{VorgangId:int}"
+
+@* Post an den Kunden - Spielauftrag oder Rechnung, mit vorbelegtem, aenderbarem Text.
+   Eine eigene Seite statt eines Dialogs (Vorgabe vom 2026-09-15). Der Entwurf kommt vom
+   Server; er wird hier geladen und dem Formular gereicht. *@
+<PageTitle>An Kunden senden</PageTitle>
+
+<Seitenkopf Titel="An Kunden senden" Untertitel="@(Postart == Kundenpostart.Rechnung ? "Rechnung" : "Spielauftrag")" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(entwurf is null)"
+             LeerText="Für diesen Vorgang lässt sich kein Entwurf erzeugen.">
+    @if (entwurf is { } e)
+    {
+        <KundenpostFormular Art="@Postart" VorgangId="@VorgangId" Empfaenger="@e.Empfaenger"
+                            Betreff="@e.Betreff" Text="@e.Text" Zurueck="@Ziel" />
+    }
+</Ladezustand>

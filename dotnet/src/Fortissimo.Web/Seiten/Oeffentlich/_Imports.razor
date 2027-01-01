@@ -1,0 +1,15 @@
+@* Gilt fuer jede .razor-Datei in diesem Ordner, auch kuenftige - ohne dass jede Seite
+   selbst an "@layout OeffentlichLayout" denken muss. Vorbild: Seiten/Mein/_Imports.razor
+   und Seiten/Verwaltung/_Imports.razor.
+
+   Hier stehen die Seiten, die OHNE Anmeldung erreichbar sein muessen: die beiden
+   Passwortseiten (wer sein Passwort vergessen hat, kann sich gerade nicht anmelden) und
+   die Zu-/Absage ueber den Link aus der Erinnerungsmail (Mitglieder ohne Benutzerkonto und
+   Erziehungsberechtigte haben gar kein Konto, koennten sonst also nirgends antworten).
+   Deshalb ausdruecklich KEIN "@attribute [Authorize]" in dieser Datei - anders als in
+   Seiten/Verwaltung/_Imports.razor.
+
+   Anmelden.razor und PasswortAendern.razor liegen weiterhin eine Ebene hoeher und tragen
+   ihr "@layout" selbst; sie stehen seit Plan 3 und werden dafuer nicht verschoben. *@
+@layout OeffentlichLayout
+@using Fortissimo.Shared.ZusageAntwort

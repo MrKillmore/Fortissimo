@@ -1,0 +1,63 @@
+@* MudNavGroup hat in MudBlazor 9.9 kein Href (nachgesehen: Title, Icon, Expanded,
+   ExpandIcon, HideExpandIcon, ChildContent - mehr nicht). Wo die TypeScript-Vorlage einen
+   anklickbaren Gruppenkopf mit Unterpunkten hat, steht hier die Gruppe als Klapp-Titel
+   und der Hauptpunkt als erster Eintrag darin. Gleiche Funktion, nicht gleiche Optik. *@
+<nav aria-label="Hauptnavigation">
+    <MudNavMenu>
+        @foreach (var gruppe in Sichtbare)
+        {
+            @if (gruppe.Unterpunkte.Count == 0)
+            {
+                <MudNavLink Href="@gruppe.Ziel" Icon="@gruppe.Symbol" Match="NavLinkMatch.Prefix">@gruppe.Text</MudNavLink>
+            }
+            else
+            {
+                <MudNavGroup Title="@gruppe.Text" Icon="@gruppe.Symbol">
+                    @* Nur wenn der Zweig eine EIGENE Seite hat, steht er als erster Eintrag
+                       in sich selbst. "Stammdaten" und "Admin" haben keine - sie sind reine
+                       Sammelzweige, und ein Selbst-Link truege dort denselben Namen wie der
+                       Titel darueber.
+
+                       Match.All statt Prefix: Sonst waere ein Zweigziel auch auf jedem Pfad
+                       hervorgehoben, der damit beginnt. *@
+                    @if (gruppe.Ziel is { } eigenesZiel)
+                    {
+                        <MudNavLink Href="@eigenesZiel" Match="NavLinkMatch.All">@gruppe.Text</MudNavLink>
+                    }
+                    @foreach (var punkt in gruppe.Unterpunkte)
+                    {
+                        @* `Prefix` ist hier richtig: "/stammdaten" soll auch auf
+                           "/stammdaten/{kategorie}/neu" hervorgehoben bleiben. Die Falle
+                           von oben greift dabei nicht - Blazor verlangt hinter dem Praefix
+                           eine Segmentgrenze, "/terminarten" faellt also nicht unter
+                           "/termine". *@
+                        <MudNavLink Href="@punkt.Ziel" Match="NavLinkMatch.Prefix">@punkt.Text</MudNavLink>
+                    }
+                </MudNavGroup>
+            }
+        }
+
+        <MudDivider Class="my-2" />
+
+        @* Der persoenliche Block. `Match.All` bei "Mein Bereich": Mit `Prefix` waere er
+           auch auf /mein/profil und /mein/nachrichten hervorgehoben, seit die beiden
+           daneben stehen - zwei gleichzeitig hervorgehobene Punkte sagen nicht, wo man ist.
+
+           Profil und Post kamen am 2026-09-20 dazu (Wunsch des Nutzers). Beide gab es
+           vorher nur als Reiter IM Mitgliederbereich; aus der Verwaltung heraus waren sie
+           allein ueber den Umweg "Mein Bereich" zu erreichen. Die Namen sind dieselben wie
+           dort, damit es derselbe Ort bleibt und nicht zwei zu sein scheint. *@
+        <MudNavLink Href="/mein/termine" Icon="@Icons.Material.Filled.Person" Match="NavLinkMatch.All">Mein Bereich</MudNavLink>
+        <MudNavLink Href="/mein/profil" Icon="@Icons.Material.Filled.AccountCircle" Match="NavLinkMatch.Prefix">Profil</MudNavLink>
+        <MudNavLink Href="/mein/nachrichten" Icon="@Icons.Material.Filled.MailOutline" Match="NavLinkMatch.Prefix">Post</MudNavLink>
+        <MudNavLink Href="/passwort-aendern" Icon="@Icons.Material.Filled.Password" Match="NavLinkMatch.Prefix">Passwort ändern</MudNavLink>
+        @* Der Aenderungsverlauf, in der Vorlage als "Was ist neu" am Fuss der Seitenleiste
+           (AppNav.tsx: <VersionsHinweis hell />). Hier als regulaerer Navigationspunkt - die
+           Versionsnummer selbst steht darunter im `Sidebarfuss`. *@
+        <MudNavLink Href="/changelog" Icon="@Icons.Material.Filled.NewReleases" Match="NavLinkMatch.Prefix">Was ist neu</MudNavLink>
+        @* Lehre 4 aus Plan 3: ein echtes <button>, kein MudNavLink ohne Href - der waere
+           mit der Tastatur nicht erreichbar. *@
+        <MudButton StartIcon="@Icons.Material.Filled.Logout" OnClick="@Abmelden" FullWidth="true"
+                   Class="justify-start pa-4">Abmelden</MudButton>
+    </MudNavMenu>
+</nav>

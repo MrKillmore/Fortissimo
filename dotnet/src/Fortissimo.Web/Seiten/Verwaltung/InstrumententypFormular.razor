@@ -1,0 +1,39 @@
+@* Das Formular eines Instrumententyps - eine eigene SEITE, kein Dialog (Vorgabe des
+   Nutzers: "ALLE Formulare sollen Einzelseiten sein"). Abbrechen und Speichern samt Sperre
+   gegen doppeltes Absenden kommen vom Baustein; hier stehen nur die Felder. *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/instrumententypen" Model="@this"
+               Class="fs-instrumententyp" Pflichtfelder="@(new[] { wert })">
+    <Feldgruppe Titel="Instrument">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="wert" Label="Name" Required="true" RequiredError="Name ist erforderlich"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "wert" })" />
+        <MudNumericField Variant="Variant.Outlined" @bind-Value="sortierung" Label="Sortierung" Class="mb-3"
+                         HelperText="Bestimmt die Reihenfolge in Auswahlfeldern. Leer lassen: ans Ende."
+                         UserAttributes="@(new() { ["name"] = "sortierung" })" />
+
+        @if (Typ is not null)
+        {
+            @* Nur beim Bearbeiten: Ein neuer Typ ist immer aktiv (CreateInstrumententypDto kennt
+               kein Aktiv-Feld, der Server setzt true). *@
+            <MudCheckBox @bind-Value="aktiv" Label="Aktiv" Dense="true" />
+        }
+    </Feldgruppe>
+
+    @* Echte Kontrollkaestchen mit Beschriftung, keine Chips: Sie sind mit der Tastatur
+       erreichbar und tragen ihren Zustand nicht allein ueber die Farbe.
+
+       Bis v3.1.3 stand hier ein `<fieldset>` mit `<legend>` - die einzige Gliederungsform
+       dieser Art im ganzen Baum. Seit v3.1.4 traegt `Feldgruppe` selbst `role="group"` samt
+       `aria-label` und sagt die Gruppe genauso an; das Pflichtsternchen bleibt im Titel, es
+       war schon vorher rein optisch (Abschlusspruefung 4b, KLEIN 6). *@
+    <Feldgruppe Titel="Vortragsarten *" Class="mb-0">
+        <div class="d-flex flex-column">
+            @foreach (var vortragsart in Vortragsarten)
+            {
+                <MudCheckBox T="bool" Value="@gewaehlt.Contains(vortragsart.Id)"
+                             ValueChanged="@(_ => Umschalten(vortragsart.Id))"
+                             Label="@vortragsart.Wert" Dense="true" />
+            }
+        </div>
+    </Feldgruppe>
+
+</FormularSeite>

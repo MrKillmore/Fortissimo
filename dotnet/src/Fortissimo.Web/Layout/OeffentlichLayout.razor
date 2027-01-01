@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+
+@* Layout fuer Anmelden und PasswortAendern - beide setzen @layout OeffentlichLayout
+   ausdruecklich, unabhaengig vom Mitgliederbereich (MitgliedLayout traegt seine eigene
+   PasswortWache seit Aufgabe 4 - dort blieb sie nur wirkungslos, weil bis Korrekturrunde 1
+   zu Aufgabe 7 keine Seite unter Seiten/Mein/ dieses Layout tatsaechlich verwendete, siehe
+   Seiten/Mein/_Imports.razor). Die Wache bleibt hier zusaetzlich stehen: Sie prueft selbst,
+   ob die aktuelle Route bereits "/passwort-aendern" ist, und greift auf Anmelden ohnehin
+   nicht (kein angemeldeter Zustand) - kein Doppelbetrieb, zwei Seiten brauchen sie
+   weiterhin genau hier. *@
+<PasswortWache />
+
+<MudLayout>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="pa-4 mt-8">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>

@@ -1,0 +1,54 @@
+@page "/mein/nachrichten/neu"
+@attribute [Authorize]
+
+<PageTitle>Neue Nachricht</PageTitle>
+
+<Seitenkopf Titel="Neue Nachricht" />
+
+@* Ueber `FormularSeite` wie jedes andere Formular der Anwendung: eine weisse Flaeche,
+   Feldgruppen darin, ein Ausloeser und eine Sperre gegen doppeltes Absenden. Bis v3.1.3
+   stand hier ein nacktes `<EditForm>` mit eigenen Knoepfen auf dem Seitenuntergrund - die
+   Mitglieder-Fassung derselben Maske, die in der Verwaltung als Formular gebaut ist. *@
+<FormularSeite Speichern="@Senden" Zurueck="/mein/nachrichten" Model="@formular"
+               SpeichernText="@(sendet ? "Wird gesendet …" : "Senden")" Class="fs-meine-nachricht"
+               Pflichtfelder="@(new[] { formular.Betreff, formular.Text, Auswahlfehlt })">
+    <DataAnnotationsValidator />
+
+    <Feldgruppe Titel="Nachricht">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="formular.Betreff" Label="Betreff" For="@(() => formular.Betreff)" Class="mb-3" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="formular.Text" Label="Text" Lines="6" For="@(() => formular.Text)" Class="mb-3" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Versandweg">
+        <MudCheckBox @bind-Value="PerEmail" Label="Zusätzlich per E-Mail versenden" Class="mb-1" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+            Im Postfach der App landet die Nachricht in jedem Fall.
+        </MudText>
+    </Feldgruppe>
+
+    <Feldgruppe Titel="@($"Empfänger ({auswahl.Count})")" Class="mb-0">
+        <div class="d-flex gap-2 flex-wrap mb-2">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@AlleWaehlen">Alle</MudButton>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@KeineWaehlen">Keine</MudButton>
+        </div>
+
+        <Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(verzeichnis.Count == 0)"
+                     LeerText="Das Mitgliederverzeichnis ist leer.">
+            <Tabelle T="MeinVerzeichnisEintragDto" SpeicherId="verzeichnis" Items="@verzeichnis" Spalten="@Spalten"
+                     Auswahl="@auswahl" AuswahlChanged="@AuswahlGeaendert" />
+        </Ladezustand>
+
+        @* Der Knopf ist gesperrt, solange niemand gewaehlt ist (`Auswahlfehlt` steht als
+           dritter Pflichtwert in `Pflichtfelder`) - der Satz sagt dazu, WELCHES der drei
+           fehlt. Ein grauer Knopf allein laesst den Benutzer raten. Dieselbe Machart wie in
+           der Verwaltungsfassung (NachrichtVerfassen.razor). *@
+        <div role="status" aria-live="polite">
+        @if (auswahl.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2 fs-keine-empfaenger">
+                Bitte mindestens einen Empfänger auswählen.
+            </MudText>
+        }
+        </div>
+    </Feldgruppe>
+</FormularSeite>

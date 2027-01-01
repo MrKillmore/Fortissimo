@@ -1,0 +1,51 @@
+@page "/statistik/zuverlaessigkeit"
+
+@* Gegenstueck zu app/(verwaltung)/statistik/zuverlaessigkeit/page.tsx.
+
+   **Keine Eingrenzung nach Zeitraum oder Population** - der Endpunkt ist parameterlos,
+   und die Oberflaeche erfindet dafuer nichts (Entscheidung des Nutzers vom 2026-09-11). *@
+
+<PageTitle>Statistik: Zuverlässigkeit</PageTitle>
+
+<StatistikKopf Aktiv="zuverlaessigkeit" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        @* Die vier Kennzahlen stehen paarweise: die ersten beiden zaehlen nur die AKTIVEN
+           Spieler, die letzten beiden ALLE Mitglieder ueber alle Jahre. Verschiedene
+           Grundgesamtheiten, gleiche Einheit - deshalb sagen es die Beschriftungen, und
+           deshalb sichert je ein Test beide Paare getrennt zu. *@
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@Diagrammrechnung.Quote(d.ZusageQuoteGesamt.Quote)"
+                      Beschriftung="Zusagequote aktive Spieler" Hinweis="@Bezug(d.ZusageQuoteGesamt)" />
+            <Kennzahl Wert="@Diagrammrechnung.Quote(d.NoShowQuoteGesamt.Quote)"
+                      Beschriftung="Nicht erschienen (aktive Spieler)" Hinweis="@Bezug(d.NoShowQuoteGesamt)" />
+            <Kennzahl Wert="@Diagrammrechnung.Quote(d.ZusageQuoteGesamtAlle.Quote)"
+                      Beschriftung="Zusagequote über alles"
+                      Hinweis="@($"{Bezug(d.ZusageQuoteGesamtAlle)} · alle Mitglieder, alle Jahre")" />
+            <Kennzahl Wert="@Diagrammrechnung.Quote(d.NoShowQuoteGesamtAlle.Quote)"
+                      Beschriftung="Nicht erschienen (über alles)" Hinweis="@Bezug(d.NoShowQuoteGesamtAlle)" />
+        </div>
+
+        <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Zusagequote je Mitglied" })">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Zusagequote je Mitglied</MudText>
+            <BalkenListe Daten="@Zusagen(d)" Einheit="%" />
+        </Flaeche>
+
+        <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Zugesagt, aber nicht erschienen" })" Abstand="false">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Zugesagt, aber nicht erschienen</MudText>
+            @if (NichtErschienen(d).Count == 0)
+            {
+                @* NICHT der Satz "Keine Daten vorhanden." der BalkenListe - er waere hier
+                   missverstaendlich: "keine Daten" klingt nach Ausfall, nicht nach
+                   "alles gut". *@
+                <MudText Typo="Typo.body2" Color="Color.Secondary">Niemand hat zugesagt und gefehlt.</MudText>
+            }
+            else
+            {
+                <BalkenListe Daten="@NichtErschienen(d)" Einheit="%" Farbklasse="fs-farbe-kritisch" />
+            }
+        </Flaeche>
+    }
+</Ladezustand>

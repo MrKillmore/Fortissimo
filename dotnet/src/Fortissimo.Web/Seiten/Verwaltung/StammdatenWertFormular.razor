@@ -1,0 +1,18 @@
+@* Eine eigene SEITE, kein Dialog (Vorgabe vom 2026-09-15: alle Formulare sind Einzelseiten) - in der Vorlage
+   stand es rechts neben der Liste. Drei Felder, mehr hat ein Stammdatenwert nicht. *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="@($"/stammdaten?kategorie={KategorieKey}")" Speichern="@Speichern" Model="@this" Class="fs-stammdatenwert"
+                Pflichtfelder="@(new[] { text })">
+    <Feldgruppe Titel="Stammdatenwert" Class="mb-0">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="text" Label="Wert" Required="true" RequiredError="Wert ist erforderlich"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "wert" })" />
+        <MudNumericField Variant="Variant.Outlined" @bind-Value="sortierung" Label="Sortierung" Class="mb-3"
+                         HelperText="Bestimmt die Reihenfolge in Auswahlfeldern. Leer lassen: ans Ende."
+                         UserAttributes="@(new() { ["name"] = "sortierung" })" />
+        @if (Wert is not null)
+        {
+            @* Nur beim Bearbeiten: Ein neuer Wert ist immer aktiv. Abschalten statt loeschen -
+               ein Wert, an dem noch Datensaetze haengen, darf nicht verschwinden. *@
+            <MudCheckBox @bind-Value="aktiv" Label="Aktiv" Dense="true" />
+        }
+    </Feldgruppe>
+</FormularSeite>

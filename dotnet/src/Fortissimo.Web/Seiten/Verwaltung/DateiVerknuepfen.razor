@@ -1,0 +1,14 @@
+@page "/dateien/{Id:int}/verknuepfen"
+
+<PageTitle>Datei verknüpfen</PageTitle>
+
+<Seitenkopf Titel="Datei verknüpfen" Untertitel="Dateien" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(anhang is null)"
+             LeerText="Diese Datei gibt es nicht.">
+    @if (anhang is { } a)
+    {
+        <VerknuepfungFormular DateianhangId="@a.Id" Dateiname="@a.Dateiname"
+                              Verknuepfungen="@a.Verknuepfungen" Zurueck="@Ziel" />
+    }
+</Ladezustand>

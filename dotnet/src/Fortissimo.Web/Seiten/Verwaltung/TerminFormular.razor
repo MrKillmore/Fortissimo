@@ -1,0 +1,162 @@
+@* Die Stammdaten eines Termins - drei Abschnitte in EINEM Formular, gespeichert mit EINEM
+   PATCH. Gegenstueck zu termine/[id]/bearbeiten/page.tsx, Zeilen 250-380.
+
+   Drei `Feldgruppe` statt der drei <Karte> der Vorlage: `FormularSeite` legt ohnehin ein
+   MudPaper um alles, und eine Karte in der Karte waere eine Schachtel zu viel ("MudBlazor
+   Material wie es kommt"). Bis v3.1.3 trugen drei blosse <h2> die Gliederung - dieselbe
+   Sache in einer zweiten Form, siehe Feldgruppe.razor. *@
+@* `OhneRueckweg`: Dieses Formular steckt im Reiter "Stammdaten" von TerminBearbeiten,
+   und die Seite traegt den Rueckweg bereits ueber der Reiterleiste - dort gilt er fuer
+   alle vier Reiter. Ein zweiter Pfeil im Formular waere derselbe Weg zweimal. *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/termine" OhneRueckweg="true"
+               Model="@this" Class="fs-termin"
+               Pflichtfelder="@(new[] { bezeichnung, DatumAlsText })">
+
+    <Feldgruppe Titel="Termin">
+        <MudDatePicker Variant="Variant.Outlined" @bind-Date="datum" Label="Datum" Required="true" RequiredError="Datum ist erforderlich"
+                       Editable="true" DateFormat="dd.MM.yyyy" Class="mb-3" Margin="Margin.Dense"
+                       UserAttributes="@(new() { ["name"] = "datum" })" />
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="bezeichnung" Label="Bezeichnung" Required="true"
+                      RequiredError="Bezeichnung ist erforderlich" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "bezeichnung" })" />
+
+        @* Unmittelbar UEBER den drei Feldern, deren Listen fehlen, und getrennt von `fehler`,
+           das `Speichern()` als Erstes leert. Der Instrumententyp weiter unten haengt an
+           derselben Meldung - eine zweite an seiner Zeile hiesse dasselbe zweimal.
+
+           **Kein `Ladehelfer.Notfalls`** um die drei Listen, obwohl der Planentwurf eines
+           vorsah: Der Helfer gehoert an Listen, nie an ein Formular (siehe Ladehelfer.Notfalls,
+           Befund B3 der Nachpruefung von 4c). Ein stillschweigend leeres Auswahlfeld sieht aus
+           wie ein verlorener Wert; genau diese Sackgasse hat `/termine/neu` in der
+           Modulpruefung der Terminliste gekostet (Befund B1, behoben in fa39b85). *@
+        @if (ladefehler is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@ladefehler</MudAlert>
+        }
+
+        <Auswahlfeld Label="Terminart" Name="terminart" Eintraege="@Terminarten"
+                     @bind-Wert="terminartId" Pflicht="true" />
+
+        @* ZielFuer ergibt neben dem Feld einen Verweis auf die Kundenakte, Target="_blank" -
+           Gegenstueck zu `zielHref` in der Vorlage. Der Wechsel laeuft NICHT ueber @bind-Wert,
+           weil er die leeren Felder vorbelegen muss. *@
+        <Auswahlfeld Label="Kunde" Name="kunde" Eintraege="@Kunden" Wert="@kundeId"
+                     WertChanged="@KundeGewaehlt" ZielFuer="@(id => $"/kunden/{id}/bearbeiten")" />
+        @if (kundeId is null && Termin.KundeName is { } frueher)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3 mud-text-secondary">Früherer Kunde (gelöscht): @frueher</MudText>
+        }
+
+        @* Der Preis ist BRUTTO, ermaessigter Satz - hier wird nichts aufgeschlagen und nichts
+           herausgerechnet, das ist Sache der Rechnung (Merker fortissimo-preis-ist-brutto).
+           `Geldbetrag` nimmt Komma und Punkt und rundet mit MidpointRounding.AwayFromZero. *@
+        <MudTextField Variant="Variant.Outlined" @bind-Value="preis" Label="Preis (€, brutto)" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "preis", ["inputmode"] = "decimal" })" />
+
+        <Auswahlfeld Label="Status" Name="status" Eintraege="@Statuswerte" @bind-Wert="statusId"
+                     Pflicht="true" />
+
+        <MudCheckBox @bind-Value="oeffentlichSichtbar" Label="Öffentlich sichtbar" Dense="true"
+                     Class="mb-3" UserAttributes="@(new() { ["name"] = "oeffentlich" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Ablauf und Zeiten">
+        <div class="d-flex align-center gap-2">
+            <MudTextField Variant="Variant.Outlined" @bind-Value="treffpunkt" Label="Treffpunkt" Class="mb-3 flex-grow-1"
+                          UserAttributes="@(new() { ["name"] = "treffpunkt" })" />
+            @if (treffpunkt is { Length: > 0 })
+            {
+                <Kartenlinks Ort="@treffpunkt" Beschreibung="Treffpunkt" />
+            }
+        </div>
+        <MudTextField Variant="Variant.Outlined" @bind-Value="treffpunktUhrzeit" Label="Uhrzeit am Treffpunkt" Placeholder="18:00"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "treffpunkt-uhrzeit" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="dauerGesamt" Label="Dauer gesamt (Minuten)" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "dauer-gesamt", ["inputmode"] = "numeric" })" />
+
+        <div class="d-flex align-center gap-2">
+            <MudTextField Variant="Variant.Outlined" @bind-Value="auftrittsort" Label="Auftrittsort" Class="mb-3 flex-grow-1"
+                          UserAttributes="@(new() { ["name"] = "auftrittsort" })" />
+            @if (auftrittsort is { Length: > 0 })
+            {
+                <Kartenlinks Ort="@auftrittsort" Beschreibung="Auftrittsort" />
+            }
+        </div>
+        <MudTextField Variant="Variant.Outlined" @bind-Value="auftrittsortUhrzeit" Label="Uhrzeit am Auftrittsort" Placeholder="19:00"
+                      Class="mb-3" UserAttributes="@(new() { ["name"] = "auftrittsort-uhrzeit" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="dauerAuftritt" Label="Dauer Auftritt (Minuten)" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "dauer-auftritt", ["inputmode"] = "numeric" })" />
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="ablaufplan" Label="Ablaufplan" Lines="4" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "ablaufplan" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Mindestbesetzung" Class="mb-0">
+        @* Das Zusage-Ablaufdatum steht bei der Mindestbesetzung, nicht bei den Zeiten -
+           fachlich ist es die Frist, bis zu der die Besetzung stehen muss (wie in der Vorlage).
+           Es darf ausdruecklich GELEERT werden: Ein Termin ohne eigene Frist faellt auf das
+           Termindatum zurueck (siehe UpdateTerminDto.ZusageAblaufdatum). *@
+        <MudDatePicker Variant="Variant.Outlined" @bind-Date="zusageAblaufdatum" Label="Zusage-Ablaufdatum" Clearable="true"
+                       Editable="true" DateFormat="dd.MM.yyyy" Class="mb-3" Margin="Margin.Dense"
+                       Style="max-width: 16rem;" UserAttributes="@(new() { ["name"] = "zusage-ablauf" })" />
+
+        @if (zeilen.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+                Noch keine Mindestbesetzung festgelegt.
+            </MudText>
+        }
+        else
+        {
+            <ul class="fs-schlichteliste mb-3">
+                @foreach (var zeile in zeilen)
+                {
+                    var diese = zeile;
+                    <li class="fs-besetzungszeile">
+                        <span class="flex-grow-1">@Mindestbesetzung.Text(diese, InstrumententypText)</span>
+                        @* MudButton.ButtonType ist vorgabeweise ButtonType.Button (in 4c per
+                           Reflexion nachgemessen) - dieser Knopf sendet das umgebende Formular
+                           also nicht ab. Ein sprechender aria-label je Zeile statt des blossen
+                           "Entfernen": Bei mehreren Zeilen hoert ein Vorleseprogramm sonst
+                           mehrfach denselben Namen (Abschlusspruefung 4b, KLEIN 6). *@
+                        <MudButton Variant="Variant.Text" Color="Color.Error"
+                                   OnClick="@(() => Entfernen(diese))"
+                                   aria-label="@($"Zeile {InstrumententypText(diese.InstrumententypId)}, {diese.Stimme}. Stimme entfernen")">
+                            Entfernen
+                        </MudButton>
+                    </li>
+                }
+            </ul>
+        }
+
+        @* Die Zeilen-Eingabe steht UNTER ihrer Liste, nicht in einem eigenen Dialog. Das ist
+           kein Verstoss gegen "Formulare oeffnen eigenstaendig": Diese Vorgabe zielt auf das
+           HAUPTformular einer Seite. Praezedenzfaelle seit 4b/4c: TerminartDialog loest
+           dieselbe Mindestbesetzung genauso, Instrumentenzuordnungen ebenso.
+
+           MudNumericField mit Min=1 statt eines Textfelds mit eigener Pruefung - wie in
+           TerminartDialog.
+
+           BENANNTE RAUHEIT DER VORLAGE, bewusst mitgenommen: Die EINGABETASTE in einem der drei
+           Felder speichert den ganzen Termin, statt die Zeile hinzuzufuegen - ein <form> sendet
+           bei Enter ab, und "Zeile hinzufügen" ist (richtigerweise) kein Submit-Knopf. Die
+           Vorlage verhaelt sich genauso (`addZeile` ist dort ein type="button" in einem
+           <form>). Behoben wird das im Durchgang zur Oberflaechenqualitaet nach 4e, nicht hier.
+           Dass der Knopf selbst nicht speichert, sichert
+           TerminBearbeitenTests.Eine_neue_Besetzungszeile_geht_als_Tripel_hinaus zu. *@
+        <div class="fs-eingabezeile">
+            <Auswahlfeld Label="Instrumententyp" Name="besetzung-typ" Eintraege="@Instrumententypen"
+                         @bind-Wert="neuerTypId" />
+            <MudNumericField Variant="Variant.Outlined" @bind-Value="neueStimme" Label="Stimme" Min="1" Margin="Margin.Dense"
+                             Class="mb-3" Style="max-width: 7rem;"
+                             UserAttributes="@(new() { ["name"] = "besetzung-stimme" })" />
+            <MudNumericField Variant="Variant.Outlined" @bind-Value="neueAnzahl" Label="Mindestanzahl" Min="1" Margin="Margin.Dense"
+                             Class="mb-3" Style="max-width: 9rem;"
+                             UserAttributes="@(new() { ["name"] = "besetzung-anzahl" })" />
+            <MudButton Variant="Variant.Outlined" Class="mb-3 fs-besetzung-hinzu"
+                       Disabled="@(neuerTypId is null)" OnClick="@Hinzufuegen">Zeile hinzufügen</MudButton>
+        </div>
+    </Feldgruppe>
+
+</FormularSeite>

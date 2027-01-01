@@ -1,0 +1,56 @@
+@page "/passwort-vergessen"
+
+<PageTitle>Passwort vergessen</PageTitle>
+
+@* Auf einer `Flaeche` wie die Anmeldeseite - siehe PasswortAendern.razor. *@
+<Flaeche Class="pa-6" Abstand="false">
+    @* HtmlTag statt Tag, siehe Anmelden.razor. *@
+    <MudText Typo="Typo.h5" GutterBottom="true" HtmlTag="h1">Passwort vergessen</MudText>
+
+    @if (meldung is not null)
+    {
+        @* Die Meldung des Servers, wortgleich: Sie lautet fuer eine bekannte wie fuer eine
+           unbekannte Adresse gleich und verraet damit nicht, ob es das Konto gibt. *@
+        <MudAlert Severity="Severity.Success" role="status" Class="mb-3">@meldung</MudAlert>
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Class="mb-3">
+            Gib deine E-Mail-Adresse ein. Ist ein Konto damit verknüpft, senden wir dir einen Link
+            zum Zurücksetzen des Passworts.
+        </MudText>
+
+        <EditForm Model="@formular" OnValidSubmit="@Absenden">
+            <DataAnnotationsValidator />
+            @* Required setzt hier nur die Pflichtfeld-Auszeichnung im DOM (ein blankes EditForm
+               wertet es nicht aus, siehe Vereinsdaten.razor) - geprueft wird weiterhin ueber
+               DataAnnotations. Die Vorlage setzt an diesem Feld `required`, und Vorleseprogramme
+               sagen die Pflicht nur an, wenn sie dasteht. RequiredError wortgleich zur
+               Annotation, damit nicht zwei verschiedene Saetze dasselbe meinen. *@
+            <MudTextField Variant="Variant.Outlined" @bind-Value="formular.Email" Label="E-Mail" InputType="InputType.Email"
+                          For="@(() => formular.Email)" Class="mb-3"
+                          Required="true" RequiredError="E-Mail-Adresse ist erforderlich"
+                          UserAttributes="@(new() { ["autocomplete"] = "username" })" />
+
+            @* Ein Fehlschlag laesst das Formular STEHEN - hier weicht die Portierung bewusst
+               von der Vorlage ab, die auch den Fehler in dieselbe Variable schreibt wie die
+               Erfolgsmeldung und damit das Formular abraeumt (page.tsx:19). Genau dieser Fall
+               ist der haeufige: Die Ratenbegrenzung des Endpunkts antwortet mit 429, und wer
+               danach nur noch eine rote Zeile ohne Eingabefeld sieht, kann es nicht noch
+               einmal versuchen, ohne die Seite neu zu laden. *@
+            @if (fehler is not null)
+            {
+                <MudAlert Severity="Severity.Error" role="alert" Class="mb-3">@fehler</MudAlert>
+            }
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="@laeuft">
+                @(laeuft ? "Wird gesendet …" : "Absenden")
+            </MudButton>
+        </EditForm>
+    }
+
+    <MudText Typo="Typo.body2" Class="mt-4">
+        <MudLink Href="/anmelden">Zurück zur Anmeldung</MudLink>
+    </MudText>
+</Flaeche>

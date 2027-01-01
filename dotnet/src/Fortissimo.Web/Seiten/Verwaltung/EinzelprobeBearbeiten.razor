@@ -1,0 +1,28 @@
+@page "/einzelproben/{Id:int}/bearbeiten"
+
+<PageTitle>@(probe is { } p ? Anzeige.TagesdatumLang(p.Datum) : "Einzelprobe")</PageTitle>
+
+<Seitenkopf Titel="@(probe is { } p ? Anzeige.TagesdatumLang(p.Datum) : "Einzelprobe")"
+            Untertitel="Probenplanung">
+    <Aktionen>
+        @if (probe is { } zurueck)
+        {
+            <MudButton Variant="Variant.Outlined" Href="@($"/probenreihen/{zurueck.ProbenreiheId}")">Zur Reihe</MudButton>
+            <MudButton Variant="Variant.Outlined" Href="@($"/einzelproben/{Id}")">Anwesenheit</MudButton>
+        }
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(probe is null)"
+             LeerText="Diese Einzelprobe gibt es nicht.">
+    @if (probe is { } geladene)
+    {
+        <EinzelprobeFormular Probe="@geladene" />
+
+        <Flaeche>
+            <Feldgruppe Titel="Dateianhänge" Class="mb-0">
+                <Dateiliste EntityType="Einzelprobe" EntityId="@Id" />
+            </Feldgruppe>
+        </Flaeche>
+    }
+</Ladezustand>

@@ -1,0 +1,50 @@
+@* Liegende Balken fuer Verteilungen - die haeufigste Form hier: Jahre, Terminarten,
+   Register. Gegenstueck zu components/diagramme/BalkenListe.tsx.
+
+   Bewusst aus Textfluss und Flaechen statt aus SVG: Die Beschriftungen bleiben lesbar und
+   umbruchfaehig, und die Balken passen sich der Spaltenbreite an. *@
+@if (Daten.Count == 0)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">Keine Daten vorhanden.</MudText>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var punkt in Daten)
+        {
+            @* fs-balkenzeile ist wie fs-balken-bezeichnung ein Test-Haken, keine Gestaltung
+               (es gibt keine CSS-Regel dazu): Er klammert Beschriftungszeile und Balken zu
+               EINER Zeile, sodass ein Test "diese Zahl gehoert zu jenem Jahr" pruefen kann,
+               statt nur "irgendwo steht eine 8". Genutzt von BalkenListeTests und, ueber
+               zwei Diagramme hinweg, von KundeStatistikTests. Befund K-3 der Modulpruefung
+               hielt ihn fuer tot - er ist es nicht, der Nachweis steht dort. *@
+            <div class="fs-balkenzeile">
+                <div class="d-flex justify-space-between gap-3">
+                    @* fs-balken-bezeichnung ist ein Test-Haken, keine Gestaltung (es gibt
+                       keine CSS-Regel dazu): Ohne ihn koennte ein Test nur pruefen, dass
+                       Beschriftung und Zahl IRGENDWO in der Liste stehen - ein Vertauschen
+                       von Label und Wert bliebe unbemerkt. Dieselbe Ueberlegung wie bei
+                       data-kennzahl an Kennzahl.razor. *@
+                    <MudText Typo="Typo.body2" Class="fs-balken-bezeichnung">
+                        @if (punkt.Ziel is null)
+                        {
+                            @punkt.Label
+                        }
+                        else
+                        {
+                            <MudLink Href="@punkt.Ziel" Typo="Typo.body2">@punkt.Label</MudLink>
+                        }
+                    </MudText>
+                    <MudText Typo="Typo.body2" Class="fs-balken-zahl">@punkt.Anzahl@Einheit</MudText>
+                </div>
+                @* role="meter" statt eines blossen <div>: Ohne die Auszeichnung waere der
+                   Balken fuer ein Vorleseprogramm ein leeres Kaestchen. Die Zahl steht
+                   zusaetzlich im Klartext daneben - Zustand nie allein ueber Farbe. *@
+                <div class="fs-balken" role="meter" aria-label="@punkt.Label"
+                     aria-valuenow="@punkt.Anzahl" aria-valuemin="0" aria-valuemax="@Groesster">
+                    <div class="@($"fs-balken-fuellung {Farbklasse}")" style="@($"width:{Anteil(punkt)}%")"></div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,41 @@
+@* Zwei Symbolknoepfe zum Anfahrtsweg - Google Maps und Apple Maps. Beide oeffnen ueber ein
+   reines URL-Schema ohne Anmeldung; der Ortstext geht unveraendert als Suchbegriff mit,
+   damit auch eine unvollstaendige Angabe ("Marktplatz, Grolland") ein Ziel findet.
+   Gegenstueck zu frontend/src/components/MapsLinks.tsx.
+
+   Aus Bausteine/TerminKarte hierher gezogen, wo die beiden Knoepfe seit Plan 3 zweimal
+   inline standen: Das Terminformular (Teilplan 4d, Aufgabe 3) ist der zweite Nutzer, und
+   die Vorlage haelt es mit einer eigenen Komponente genauso. Ein Wrapper wird erweitert,
+   nicht danebengestellt (globale Vorgabe).
+
+   Nur das Symbol, keine Beschriftung: mit Text nahmen die Knoepfe auf dem Telefon eine
+   ganze Zeile je Ort ein. Der Dienstname steht im aria-label und im title - `title` klein
+   geschrieben, weil der MudBlazor-Analysator an MudIconButton nur das HTML-Attribut
+   zulaesst (`Title="…"` bricht den Build mit MUD0002).
+
+   KEINE Groessenstufe, dafuer `fs-kartenknopf`: Befund L1 der Handpruefung von 4d. Beim
+   Herausziehen aus TerminKarte bekamen die Knoepfe eine kleine Groessenstufe, die dort
+   vorher nicht stand - im Browser gemessen 26 x 26 px gegen 48 x 48 beim Sprungknopf des
+   Auswahlfelds daneben. docs/konzept/19 fordert 44-px-Ziele, und das hier ist die Seite,
+   die man am Strassenrand mit dem Daumen bedient. Die Zielgroesse haengt jetzt an der
+   eigenen Klasse (app.css) statt an einem Vorgabewert des Pakets - an EINER Stelle fuer
+   beide Nutzer (TerminKarte und TerminFormular). *@
+<span class="d-inline-flex gap-1">
+    <MudIconButton Icon="@Icons.Material.Filled.Map" Href="@GoogleMaps" Target="_blank" Rel="noreferrer"
+                   Class="fs-kartenknopf" aria-label="@($"{Beschreibung} bei Google Maps öffnen")" title="Google Maps" />
+    <MudIconButton Icon="@Icons.Material.Filled.Explore" Href="@AppleMaps" Target="_blank" Rel="noreferrer"
+                   Class="fs-kartenknopf" aria-label="@($"{Beschreibung} bei Apple Maps öffnen")" title="Apple Maps" />
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Ort { get; set; } = null!;
+
+    /// Was das aria-label nennt - "Treffpunkt", "Auftrittsort". Ohne diesen Zusatz hiessen
+    /// auf der Terminseite vier Knoepfe gleich, und ein Vorleseprogramm koennte sie nicht
+    /// auseinanderhalten.
+    [Parameter] public string Beschreibung { get; set; } = "Ort";
+
+    private string GoogleMaps => $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(Ort)}";
+
+    private string AppleMaps => $"https://maps.apple.com/?q={Uri.EscapeDataString(Ort)}";
+}

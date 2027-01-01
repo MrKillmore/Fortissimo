@@ -1,0 +1,54 @@
+@page "/instrumententypen"
+
+<PageTitle>Instrumente</PageTitle>
+
+<Seitenkopf Titel="Instrumente"
+            Untertitel="Welche Instrumente der Zug kennt und für welche Vortragsarten sie taugen" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    <ChildContent>
+        @* Die Lambda statt der Methodengruppe ist noetig: ZeileGewaehlt ist ein
+           EventCallback<InstrumententypDto>, Bearbeiten nimmt ein nullbares Argument (null
+           heisst anlegen) - eine Methodengruppe liesse sich dahin nicht umwandeln (CS1503). *@
+        <Tabelle KeinInhaltText="Noch keine Instrumententypen angelegt." T="InstrumententypDto" SpeicherId="instrumententypen" DruckTitel="Instrumente" Items="@typen" Spalten="@Spalten"
+                 ZeileGewaehlt="@(t => Bearbeiten(t))">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Bearbeiten(null))">Neuer Instrumententyp</MudButton>
+        </Werkzeuge>
+    </Tabelle>
+    </ChildContent>
+    <AuchWennLeer>
+        @* Ueber AuchWennLeer, nicht im ChildContent: Die Verteilung gehoert nicht zur
+           Pflegeliste und soll auch dann stehen, wenn noch kein Instrumententyp angelegt
+           ist - dann sagt die Torte selbst "Keine Daten vorhanden.". Waehrend des Ladens
+           und nach einem Ladefehler steht sie nicht, denn dann ist unbekannt, was sie
+           zeigen wuerde. *@
+        @* Die Verteilung kommt aus der MITGLIEDER-Statistik - sie zaehlt die
+           Instrumentenzuordnungen, und dafuer gibt es keinen eigenen Endpunkt (Kommentar
+           der Vorlage). Groesstes Segment zuerst, damit sich die Torte von oben im
+           Uhrzeigersinn der Groesse nach lesen laesst; die Reihenfolge setzt der Dienst.
+
+           **Eine Torte je Vortragsart.** Eine einzige Torte ueber alle Zuordnungen zaehlte
+           jeden doppelt, der im Marsch ein anderes Instrument spielt als im Konzert. *@
+        <div class="fs-diagrammgitter mt-4">
+            @foreach (var (vortragsart, balken) in verteilungen)
+            {
+                <Flaeche UserAttributes="@(new() { ["data-diagramm"] = $"Mitglieder je Instrument: {vortragsart}" })" Abstand="false">
+                    <MudText Typo="Typo.subtitle2" HtmlTag="h2" Class="mb-3">Mitglieder je Instrument: @vortragsart</MudText>
+                    <Torte Daten="@balken" />
+                </Flaeche>
+            }
+            @* Faellt die Nebenauskunft aus oder gibt es noch keine Vortragsart, bleibt der
+               Kasten samt Ueberschrift stehen und die Torte sagt selbst "Keine Daten
+               vorhanden." - still zu verschwinden waere nicht dasselbe. *@
+            @if (verteilungen.Count == 0)
+            {
+                <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Mitglieder je Instrument" })" Abstand="false">
+                    <MudText Typo="Typo.subtitle2" HtmlTag="h2" Class="mb-3">Mitglieder je Instrument</MudText>
+                    <Torte Daten="@(Array.Empty<Balken>())" />
+                </Flaeche>
+            }
+        </div>
+    </AuchWennLeer>
+</Ladezustand>

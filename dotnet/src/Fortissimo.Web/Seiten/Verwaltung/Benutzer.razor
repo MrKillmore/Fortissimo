@@ -1,0 +1,21 @@
+@page "/benutzer"
+@* Zusaetzlich zum [Authorize] aus _Imports.razor: nur Administratoren - der UsersController
+   antwortet jeder anderen Rolle mit 403. Moeglich seit dem NotAuthorized-Zweig in
+   Routes.razor (Teilplan 4b, Aufgabe 3): Eine Verwaltungskraft, die diese Adresse eintippt,
+   sieht die Meldung "Keine Berechtigung" statt der Anmeldeseite. *@
+@attribute [Authorize(Roles = nameof(Role.ADMINISTRATOR))]
+
+<PageTitle>Benutzer</PageTitle>
+
+<Seitenkopf Titel="Benutzer"
+            Untertitel="Zugänge zur Anwendung: Rolle, Verknüpfung mit einem Mitglied, Passwort" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler">
+    <Tabelle KeinInhaltText="Noch keine Benutzer angelegt." T="BenutzerDto" SpeicherId="benutzer" Items="@konten" Spalten="@Spalten"
+             ZeileGewaehlt="@(k => Bearbeiten(k))" DruckTitel="Benutzer">
+        <Werkzeuge>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Bearbeiten(null))">Neuer Benutzer</MudButton>
+        </Werkzeuge>
+    </Tabelle>
+</Ladezustand>

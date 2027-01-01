@@ -1,0 +1,61 @@
+@typeparam T
+
+@* Eine von n Vorauswahlen: Was die Liste EINGRENZT, sichtbar und ansagbar.
+
+   Bis v3.1.35 stand dieses Markup viermal da - `/mitglieder` und `/musikstuecke` waren
+   wortgleiche Abschriften voneinander, samt Kommentar; `/termine` dasselbe ohne Zaehler;
+   `/protokoll` dieselbe Sache in `MudButton` Filled/Outlined und damit in einer ZWEITEN
+   Schalteroptik (Befund O-4).
+
+   **Nicht dasselbe und deshalb nicht hier**: die Reiterleisten (`Reiterleiste`,
+   `StatistikKopf`, die Kategoriereihe auf `/stammdaten`). Ein Reiter wechselt den Inhalt,
+   eine Vorauswahl grenzt eine Liste ein - das sind zwei Aussagen, und sie tragen zu Recht
+   verschiedene Auszeichnungen (`role="tab"`/`aria-current` gegen `aria-pressed`) und
+   verschiedene Optiken. *@
+<div class="fs-vorauswahl" role="group" aria-label="@Beschriftung">
+    @foreach (var moeglich in Werte)
+    {
+        @* `aria-pressed` ausdruecklich als "true"/"false", nicht als bool: Blazor behandelt
+           einen bool-Attributwert als HTML-Boolean-Attribut und laesst ihn bei false ganz
+           weg. Ein Vorleseprogramm haelt einen Schalter ohne `aria-pressed` fuer einen
+           gewoehnlichen Knopf - die Gruppe verloere genau die Aussage, fuer die sie das
+           Attribut traegt (Befund aus Teilplan 4c, Aufgabe 5).
+
+           Ein natives `<button>`, kein `MudButton`: Der Schalter braucht eine eigene
+           Optik (`fs-filterschalter`, app.css) und den Zaehler darin. *@
+        <button type="button" class="fs-filterschalter" data-wert="@Kennung?.Invoke(moeglich)"
+                aria-pressed="@(Gleich(moeglich) ? "true" : "false")"
+                @onclick="@(() => WertChanged.InvokeAsync(moeglich))">
+            @Text(moeglich)
+            @if (Zahl is not null)
+            {
+                <span class="fs-filterzahl">@Zahl(moeglich)</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    /// Die Auswahlmoeglichkeiten, in der Reihenfolge, in der sie stehen sollen.
+    [Parameter, EditorRequired] public IReadOnlyList<T> Werte { get; set; } = [];
+
+    /// Die aktuelle Auswahl.
+    [Parameter] public T? Wert { get; set; }
+
+    [Parameter] public EventCallback<T> WertChanged { get; set; }
+
+    /// Die Aufschrift eines Schalters.
+    [Parameter, EditorRequired] public Func<T, string> Text { get; set; } = null!;
+
+    /// Die Zahl neben der Aufschrift, oder `null` fuer eine Reihe ohne Zaehler. Sie ersetzt
+    /// das Durchklicken auf der Suche nach der Gruppengroesse.
+    [Parameter] public Func<T, int>? Zahl { get; set; }
+
+    /// Was ein Vorleseprogramm ueber die Gruppe sagt ("Auswahl", "Ansicht").
+    [Parameter] public string Beschriftung { get; set; } = "Auswahl";
+
+    /// Ein `data-wert` je Schalter - nur fuer Testselektoren, ohne Wirkung auf die Anzeige.
+    [Parameter] public Func<T, string>? Kennung { get; set; }
+
+    private bool Gleich(T moeglich) => EqualityComparer<T>.Default.Equals(moeglich, Wert);
+}

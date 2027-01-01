@@ -1,0 +1,84 @@
+@* Die Rechnung zu einem Termin. Gegenstueck zu components/RechnungSection.tsx.
+
+   Es gibt keinen Endpunkt `termine/{id}/rechnung` zum LESEN - die Seite holt alle
+   Rechnungen und sucht die ihre heraus, wortgleich zur Vorlage. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (rechnung is not { } r)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="fs-rechnung-erzeugen"
+                   Disabled="@laeuftAktion" OnClick="@Erzeugen">Rechnung erzeugen</MudButton>
+    }
+    else
+    {
+        @* Der Terminpreis ist der ENDpreis; die Steuer steckt darin und wird
+           HERAUSgerechnet ausgewiesen (§ 14 Abs. 4 UStG verlangt die getrennte Angabe).
+           Gerechnet hat das der Server (Fortissimo.Api/Rechnungen/Steuer.cs) - hier steht
+           nur eine Subtraktion, keine Rundung. *@
+        <MudText Typo="Typo.body1" Class="mb-3">
+            Rechnung Nr. @r.Id · @Anzeige.Euro(r.BruttoCent) brutto
+            @if (r.SteuersatzProzent > 0)
+            {
+                <text> (@Anzeige.Euro(r.BruttoCent - r.SteuerbetragCent) netto
+                + @r.SteuersatzProzent % Umsatzsteuer @Anzeige.Euro(r.SteuerbetragCent))</text>
+            }
+        </MudText>
+
+        <div class="d-flex align-end gap-3 flex-wrap">
+            <Auswahlfeld Label="Status" Name="rechnung-status" Eintraege="@Statuswerte"
+                         Wert="@((int)r.Status)" WertChanged="@StatusGewaehlt" Pflicht="true"
+                         Breite="12rem" />
+            <Auswahlfeld Label="Zahlungsart" Name="rechnung-zahlungsart" Eintraege="@Zahlungsarten"
+                         Wert="@((int?)r.Zahlungsart)" WertChanged="@ZahlungsartGewaehlt"
+                         Breite="12rem" />
+            @if (anhang is { } a)
+            {
+                @* Zwei Knoepfe wie in der Vorlage (RechnungSection.tsx): "PDF anzeigen"
+                   oeffnet den VorschauDialog, "PDF herunterladen" speichert. Teilplan 4d
+                   baute nur das Herunterladen, weil der Baustein noch fehlte - die Schuld
+                   4d->4e ist hiermit abgegolten. *@
+                <MudButton Variant="Variant.Outlined" Class="mb-3 fs-pdf-anzeigen"
+                           OnClick="@(() => DialogService.ZeigeVorschau(a))">PDF anzeigen</MudButton>
+                <MudButton Variant="Variant.Outlined" Class="mb-3 fs-pdf-download"
+                           OnClick="@(() => Herunterladen(a))">PDF herunterladen</MudButton>
+                @* "Wird geladen…" waehrend des Entwurfs, wie in der Vorlage
+                   (KundenpostDialog.tsx:72): Zwischen Klick und Dialog liegt ein
+                   Serveraufruf (entschiedener Punkt 6), und der waere sonst voellig stumm -
+                   der Knopf wuerde grau, sonst passierte nichts (Befund S2-6). *@
+                <MudButton Variant="Variant.Outlined" Class="mb-3 fs-kundenpost"
+                           Disabled="@laeuftAktion" OnClick="@AnKundenSenden">
+                    An Kunden senden
+                </MudButton>
+            }
+            else if (anhangFehlt)
+            {
+                @* An der Stelle, an der sonst die beiden Knoepfe stuenden - und NICHT als
+                   Alert ueber dem ganzen Abschnitt (Befund B4): Status und Zahlungsart
+                   bleiben bedienbar, verloren ist nur das PDF. Der Fall ohne PDF (die
+                   Rechnung traegt gar keine DateianhangId) bekommt dagegen keinen Hinweis -
+                   dort fehlt nichts. *@
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3 fs-anhang-fehlt">
+                    Die PDF-Datei ist nicht mehr vorhanden.
+                </MudText>
+            }
+        </div>
+
+        @* Loescht den ganzen Vorgang samt PDF - erst danach laesst sich eine neue Rechnung
+           erzeugen, denn je Termin ist nur eine moeglich. Steht bei der Rechnung und nicht
+           bei den PDF-Knoepfen: Er betrifft den Vorgang, nicht die Datei, und muss auch
+           dann erreichbar sein, wenn das PDF fehlt.
+
+           `Color.Error` macht ihn als zerstoererisch kenntlich; die Rueckfrage nennt den
+           Status, damit das Loeschen einer versendeten Rechnung kein Versehen wird. *@
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="mb-3 fs-rechnung-loeschen"
+                   Disabled="@laeuftAktion" OnClick="@Loeschen">Rechnung löschen</MudButton>
+
+        @if (r.VersendetAm is { } wann)
+        {
+            @* Ein ZEITSTEMPEL, kein Kalendertag - deshalb `Anzeige.Zeitpunkt` mit Umrechnung
+               nach Europe/Berlin, nicht `Anzeige.Tagesdatum`. *@
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                Versendet am @Anzeige.Zeitpunkt(wann) an @r.VersendetAn
+            </MudText>
+        }
+    }
+</Ladezustand>

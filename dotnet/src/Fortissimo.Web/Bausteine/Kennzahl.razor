@@ -1,0 +1,29 @@
+@* Eine grosse Zahl mit Beschriftung. Die Zusammenfassung kommt vor dem Detail: Wer die
+   Seite oeffnet, soll den Stand sehen, bevor er Diagramme liest. Gegenstueck zu
+   components/diagramme/Kennzahl.tsx.
+
+   Nur .razor, kein .razor.cs: Parameter und Auszeichnung, keine Logik - dasselbe Muster
+   wie bei Bausteine/Ladezustand.razor und Bausteine/Seitenkopf.razor. *@
+@* data-kennzahl traegt die Beschriftung als Auszeichnung an der Kachel selbst. Ohne sie
+   koennte ein Test nur pruefen, dass IRGENDEINE der sechs Kacheln einen bestimmten Wert
+   zeigt - und ein Vertauschen zweier Kacheln bliebe unbemerkt (Befund S2-7). Nachgemessen
+   am 2026-09-11: MudPaper splattet UserAttributes auf sein <div>. *@
+<Flaeche UserAttributes="@(new() { ["data-kennzahl"] = Beschriftung })" Abstand="false" VolleHoehe="true">
+    <div class="fs-kennzahl-wert">@Wert</div>
+    <MudText Typo="Typo.body2" Class="mt-1">@Beschriftung</MudText>
+    @if (Hinweis is not null)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-1">@Hinweis</MudText>
+    }
+</Flaeche>
+
+@code {
+    /// Als Zeichenkette, nicht als Zahl: Hier stehen ebenso "46" wie "78 %" wie "12.03.2024"
+    /// wie "–". Die Umrechnung gehoert an die Stelle, die den Wert kennt.
+    [Parameter, EditorRequired] public string Wert { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Beschriftung { get; set; } = null!;
+
+    /// Die Fussnote, die sagt, worauf sich die Zahl bezieht - etwa "von 31 durchgeführten".
+    [Parameter] public string? Hinweis { get; set; }
+}

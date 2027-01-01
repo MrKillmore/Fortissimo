@@ -1,0 +1,138 @@
+@page "/nachrichten/{Id:int}"
+
+@* Eine versendete Nachricht mit ihrem Zustellprotokoll. Gegenstueck zu
+   app/(verwaltung)/nachrichten/[id]/page.tsx.
+
+   Reine Leseansicht mit genau einer Handlung: fehlgeschlagene Zustellungen erneut
+   anstossen. Aendern laesst sich an einer versendeten Nachricht nichts - es gibt kein
+   PATCH (am 2026-09-12 gegen NachrichtenController.cs geprueft). *@
+
+<PageTitle>@(nachricht?.Betreff ?? "Nachricht")</PageTitle>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (nachricht is { } n)
+    {
+        <Seitenkopf Titel="@n.Betreff" Untertitel="@Kopfzeile(n)">
+            <Aktionen>
+                @* "Zur Liste" statt einer Brotkrume: Ohne ihn gaebe es keinen Weg zurueck
+                   ausser dem Browserknopf (Vorlagenbefund der Modulpruefung von 4d, an
+                   allen Unterreitern der Terminseite nachgezogen). *@
+                <MudButton Variant="Variant.Outlined" Href="/nachrichten">Zur Liste</MudButton>
+            </Aktionen>
+        </Seitenkopf>
+
+        @* Alles auf EINER Flaeche mit Feldgruppen darin - dieselbe Form wie jedes Formular
+           der Anwendung. Bis v3.1.3 standen die vier Abschnitte frei auf dem Untergrund und
+           trugen blosse <h2>-Zeilen als Gliederung. *@
+        <Flaeche>
+        @* -- Zustellfortschritt. Inline, kein Baustein: genau ein Nutzer. -------------- *@
+        <Feldgruppe Titel="Zustellung">
+        @if (Zahlen.Gesamt == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Nur über das Postfach zugestellt.
+            </MudText>
+        }
+        else
+        {
+            <div>
+                <div class="d-flex align-baseline gap-3 flex-wrap mb-1" role="status" aria-live="polite">
+                    <MudText Typo="Typo.body1" Class="fs-zustellstand">
+                        @Zahlen.Gesendet von @Zahlen.Gesamt zugestellt
+                    </MudText>
+                    @if (Zahlen.Fehlgeschlagen > 0)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Error">@Zahlen.Fehlgeschlagen fehlgeschlagen</MudText>
+                    }
+                    @if (Zahlen.OhneAdresse > 0)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">@Zahlen.OhneAdresse ohne Adresse</MudText>
+                    }
+                </div>
+                @* Dieselbe Rinne wie in der BalkenListe - `role="meter"` mit Klartext
+                   daneben, damit der Zustand nicht allein an der Farbe haengt. *@
+                <div class="fs-balken" role="meter" aria-label="Zustellfortschritt"
+                     aria-valuenow="@(Zahlen.Gesamt - Zahlen.Offen)" aria-valuemin="0" aria-valuemax="@Zahlen.Gesamt">
+                    <div class="fs-balken-fuellung" style="@($"width:{Zahlen.AbgeschlossenProzent}%")"></div>
+                </div>
+                @if (Zahlen.Fehlgeschlagen > 0)
+                {
+                    <MudButton Variant="Variant.Outlined" Class="mt-3 fs-erneut-senden"
+                               Disabled="@sendetErneut" OnClick="@ErneutSenden">
+                        @(sendetErneut ? "Wird erneut gesendet…" : "Fehlgeschlagene erneut senden")
+                    </MudButton>
+                }
+            </div>
+        }
+
+        @if (aufgegeben && Zahlen.Offen > 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="mb-4 fs-aufgegeben" role="alert">
+                Versand unvollständig — es sind noch @Zahlen.Offen Zustellungen offen.
+            </MudText>
+        }
+        @if (aktionsfehler is not null)
+        {
+            <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@aktionsfehler</MudAlert>
+        }
+        @if (taktfehler is not null)
+        {
+            @* Ein Ausfall waehrend des Nachfragetakts steht NEBEN dem Inhalt, nicht an
+               seiner Stelle (Vorlage: [id]/page.tsx:136). Der Stand darunter ist dann der
+               zuletzt erfolgreich geholte - die Zeile sagt genau das. *@
+            <Nachladefehler Meldung="@taktfehler" />
+        }
+
+        </Feldgruppe>
+
+        @* -- Der Text. `white-space: pre-wrap`, damit Absaetze erhalten bleiben. ------- *@
+        <Feldgruppe Titel="Text">
+            <MudText Typo="Typo.body1" Class="fs-nachrichtentext">
+                <TextMitLinks Text="@n.Text" />
+            </MudText>
+        </Feldgruppe>
+
+        @* -- Empfaenger ------------------------------------------------------------- *@
+        <Feldgruppe Titel="@($"Empfänger ({n.Empfaenger.Count})")"
+                    Class="@(n.Zustellungen.Count > 0 ? null : "mb-0")">
+            <ul class="fs-schlichteliste">
+                @foreach (var e in n.Empfaenger)
+                {
+                    <li>@MitgliedText(e.MitgliedId)</li>
+                }
+            </ul>
+        </Feldgruppe>
+
+        @* -- Zustellprotokoll ------------------------------------------------------- *@
+        @if (n.Zustellungen.Count > 0)
+        {
+            <Feldgruppe Titel="E-Mail-Versand" Class="mb-0">
+            @if (n.Zustellungen.Count < n.Empfaenger.Count)
+            {
+                @* Nur wenn es so ist - sonst waere der Satz eine Erklaerung fuer nichts. *@
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-2 fs-geteilte-adresse">
+                    Hier stehen weniger Zeilen als Empfänger: Jede Adresse wird nur einmal
+                    angeschrieben, auch wenn sich mehrere Empfänger eine teilen — etwa ein Kind
+                    und die Erziehungsberechtigten.
+                </MudText>
+            }
+            <ul class="fs-schlichteliste">
+                @foreach (var z in n.Zustellungen)
+                {
+                    <li class="fs-zustellzeile">
+                        <strong>@MitgliedText(z.MitgliedId)</strong>@(z.Adresse is null ? "" : $" · {z.Adresse}") ·
+                        <span class="@(z.Status == ZustellStatus.FEHLGESCHLAGEN ? "mud-error-text" : "mud-text-secondary")">
+                            @Zustelltext(z.Status)
+                        </span>@(z.VersuchtAm is { } v ? $" · {Anzeige.ZeitpunktMitUhrzeit(v)}" : "")
+                        @if (z.Fehlertext is { } ft)
+                        {
+                            <div class="mud-text-secondary fs-fehlertext">@ft</div>
+                        }
+                    </li>
+                }
+            </ul>
+            </Feldgruppe>
+        }
+        </Flaeche>
+    }
+</Ladezustand>

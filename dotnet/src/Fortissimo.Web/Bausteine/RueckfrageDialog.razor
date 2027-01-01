@@ -1,0 +1,29 @@
+@* Die eine Rueckfrage vor einer unwiderruflichen Handlung. Loest DateiLoeschenDialog aus
+   Teilplan 4c/Aufgabe 2 ab, der ihr erster von vier gleichartigen Faellen war (Datei,
+   Instrumentenzuordnung, Erziehungsberechtigter, Zusage) - derselbe Massstab wie bei
+   Ladehelfer und DialogHelfer: ein Baustein, kein Muster.
+
+   Ein ChildContent ohne Eingabefelder ist im FormularDialog ausdruecklich vorgesehen
+   (siehe FormularDialog.razor.cs, Absatz zu `Model`). *@
+@* Die rote Farbe ist seit dem 2026-10-03 WAEHLBAR, Vorgabe bleibt rot. Bis dahin stand
+   hier "Zerstoererisch bleibt fest: JEDE Nutzung dieses Bausteins ist unwiderruflich" -
+   das galt, solange jede Rueckfrage ein Loeschen oder Zuruecknehmen war. Das Kopieren
+   eines Termins ins naechste Jahr ist ebenfalls unwiderruflich (Termine lassen sich nicht
+   loeschen) und braucht deshalb die Rueckfrage, aber es VERNICHTET nichts: Ein roter Knopf
+   unter "Termin kopieren?" warnt vor einer Gefahr, die es nicht gibt. Wer die Farbe
+   abschaltet, sagt damit: unwiderruflich ja, zerstoererisch nein.
+
+   Befund B2 der Handpruefung: Bis zu 4c trug der bestaetigende
+   Knopf jeder Rueckfrage die Aufschrift "SPEICHERN".
+
+   Die Aufschrift dagegen ist seit Teilplan 4d waehlbar (Vorgabe "Löschen"): Die Zusagenliste
+   am Termin fragt "Soll die Anfrage an … wirklich zurückgenommen werden?" und "Sollen
+   wirklich alle 4 Zusagen … entfernt werden?" - ein Knopf "LÖSCHEN" darunter waere derselbe
+   Befund in neuem Gewand. Die Vorlage setzt an genau diesen zwei Stellen confirmLabel. *@
+<FormularDialog Speichern="@Ausfuehren" Class="fs-rueckfrage" SpeichernText="@KnopfText" Zerstoererisch="@Zerstoererisch">
+    <MudText>@Frage</MudText>
+    @if (fehler is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" Class="mt-3">@fehler</MudAlert>
+    }
+</FormularDialog>

@@ -1,0 +1,67 @@
+@* Termine nach Monat gruppiert - der zeitliche Fluss, den eine Tabelle nicht zeigt. Jede
+   Zeile traegt Datum, Bezeichnung, Ort/Kunde, Status und den Zusage-Fortschritt: das, was
+   man bei der Planung auf einen Blick braucht. Gegenstueck zu
+   components/termine/TerminAgenda.tsx.
+
+   EIN ECHTER VERWEIS, kein Knopf: Die Vorlage macht die ganze Karte zu einem <button>.
+   Hier ist sie ein <a href>, und zwar aus zwei Gruenden. Erstens Lehre 4 aus Plan 3 - ein
+   Verweis ist per Tabulator erreichbar und laesst sich im Kontextmenue in einem neuen Tab
+   oeffnen, was bei einer Terminplanung oft genau das ist, was man will. Zweitens duerfte
+   in einem <button> kein zweites Bedienelement stehen; die Statusmarke bleibt deshalb ein
+   <span> mit Klasse statt eines MudChip. Das ist kein eigener Baustein, sondern die
+   gleiche Machart wie `.fs-filterschalter` auf /mitglieder: ein paar Zeilen CSS auf der
+   Seite, kein neuer Wrapper (globale Vorgabe "MudBlazor Material wie es kommt"). *@
+@foreach (var gruppe in Gruppen)
+{
+    <section class="mb-6">
+        @* Der laufende Monat wird hervorgehoben - dunkler und groesser statt der grauen
+           Kleinschrift der uebrigen -, damit "was ist jetzt dran" beim Ueberfliegen sofort
+           ins Auge faellt. Beides ist ein <h2>: Die Gliederung der Seite darf sich nicht
+           danach richten, welcher Monat gerade laeuft. *@
+        <MudText Typo="@(gruppe.Schluessel == laufenderMonat ? Typo.h6 : Typo.overline)"
+                 HtmlTag="h2" Class="mb-2">@gruppe.Titel</MudText>
+
+        <div class="d-flex flex-column gap-2">
+            @foreach (var termin in gruppe.Termine)
+            {
+                <a class="@Zeilenklasse(termin)" href="@($"/termine/{termin.Id}/bearbeiten")">
+                    @* Datumsblock links - der Anker der Zeile, und ausdruecklich NICHT
+                       aria-hidden: Der Tag steht nirgends sonst in der Zeile. Die Zweitzeile
+                       nennt Terminart, Kunde, Ort und Uhrzeit, die Gruppenueberschrift nur
+                       Monat und Jahr - ein Vorleseprogramm erfuhr den Tag also nie, bei
+                       einer Terminplanung die wichtigste Angabe (Befund B6 der
+                       Modulpruefung). Die Vorlage (TerminAgenda.tsx) liest ihn ebenfalls
+                       vor. In `Bausteine/TerminKarte` ist dasselbe Muster weiterhin in
+                       Ordnung - dort steht `TagesdatumLang` unmittelbar daneben im Text. *@
+                    <span class="fs-agendatag">
+                        <span class="fs-agendatag-wochentag">@Anzeige.WochentagKurz(termin.Datum)</span>
+                        <span class="fs-agendatag-tag">@Anzeige.Tag(termin.Datum)</span>
+                    </span>
+
+                    <span class="fs-agendatext">
+                        <span class="fs-agendatitel">@termin.Bezeichnung</span>
+                        @if (Zweitzeile(termin) is { Length: > 0 } zweit)
+                        {
+                            <span class="fs-agendazweit">@zweit</span>
+                        }
+                    </span>
+
+                    <span class="fs-agendamarken">
+                        <span class="@($"fs-agendastatus fs-status-{Ton(termin.Status)}")">
+                            @Zusagedarstellung.Text(termin.Status)
+                        </span>
+                        @if (termin.ZusageZahlen.Gesamt > 0)
+                        {
+                            @* Gruen, sobald keine Zusage mehr offen ist - "dieser Termin ist
+                               besetzt" ohne Lesen, wie in der Vorlage (TerminAgenda.tsx). Die
+                               Zahl steht in beiden Faellen da; die Farbe ist die Verstaerkung. *@
+                            <span class="@($"fs-agendazusagen{(termin.ZusageZahlen.Offen == 0 ? " fs-agendazusagen-voll" : "")}")">
+                                @termin.ZusageZahlen.Zugesagt/@termin.ZusageZahlen.Gesamt zugesagt
+                            </span>
+                        }
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+}

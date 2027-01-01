@@ -1,0 +1,129 @@
+@* Der zweite Reiter des Mitglieds: wo es mitspielt, welches Amt es traegt, was es dabei
+   traegt und anhat. Bis zum 2026-09-15 stand alles davon im Stammdaten-Formular, das
+   dadurch unuebersichtlich wurde (Befund des Nutzers).
+
+   **Vier Gruppen in derselben `Feldgruppe`-Form wie die Stammdaten**, damit nicht jeder
+   Bereich anders aussieht (Befund des Nutzers vom 2026-09-15).
+
+   Zwei Machwerke darin, und das mit Absicht:
+   - Probenreihen, Groessen und der Spieltermin-Haken sind Felder EINES Datensatzes und
+     werden zusammen gespeichert - ein Formular mit einem Knopf.
+   - Aemter UND Material sind Zuordnungen: "Hinzufuegen" plus Liste, wie die Instrumente und
+     die Erziehungsberechtigten. Wirken sofort, ohne Speichern-Knopf.
+
+   Das Material gehoert dem VEREIN, nicht dem Mitglied - die Zuordnung sitzt deshalb am
+   Gegenstand (`AusgegebenAnMitgliedId`), nicht am Mitglied. Zu BEDIENEN ist sie hier
+   trotzdem wie jede andere: "warum ist das anders?" war die berechtigte Frage des Nutzers.
+
+   Warum die Probenreihen NICHT auch eine Liste sind, obwohl die Aemter eine sind: Es gibt
+   zwei davon, die Menge ist stabil, und ein Hinzufuegen-Formular kostete drei Klicks fuer
+   das, was ein Haken erledigt. Ausdrueckliche Entscheidung des Nutzers vom 2026-09-15. *@
+@using Fortissimo.Shared.Mitglieder
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (mitglied is { } m)
+    {
+        <EditForm Model="@this" OnValidSubmit="@Speichern" class="fs-mitwirkung">
+            @* Zwei Feldgruppen statt einer mit einem `fieldset` darin: Die Kaestchenreihe
+               brauchte eine eigene Beschriftung, und `Feldgruppe` traegt seit v3.1.4 selbst
+               `role="group"` samt `aria-label` - das leistet dasselbe wie fieldset/legend,
+               in der einen Form, die im ganzen Baum gilt. *@
+            <Feldgruppe Titel="Probenreihen">
+                <div class="d-flex flex-column">
+                    @foreach (var reihe in probenreihen.Where(r => r.Aktiv || gewaehlteProbenreihen.Contains(r.Id)))
+                    {
+                        <MudCheckBox T="bool" Value="@gewaehlteProbenreihen.Contains(reihe.Id)"
+                                     ValueChanged="@(_ => Umschalten(reihe.Id))"
+                                     Label="@reihe.Wert" Dense="true"
+                                     UserAttributes="@(new() { ["name"] = $"probenreihe-{reihe.Id}" })" />
+                    }
+                </div>
+            </Feldgruppe>
+
+            <Feldgruppe Titel="Spieltermine">
+                <MudCheckBox @bind-Value="nimmtAnSpielterminenTeil" Label="Nimmt an Spielterminen teil" Dense="true"
+                             UserAttributes="@(new() { ["name"] = "spieltermine" })" />
+                <MudText Typo="Typo.caption" Class="d-block">
+                    Steuert, wer beim Erzeugen der Zusagen für einen Spieltermin berücksichtigt wird.
+                    Passive Mitglieder ohne diesen Haken bleiben für die Weihnachtsfeier weiterhin
+                    einzeln auswählbar.
+                </MudText>
+            </Feldgruppe>
+
+            <Feldgruppe Titel="Uniformgrößen">
+            <Auswahlfeld Label="Jackengröße" Name="jackengroesse" Eintraege="@jackengroessen" @bind-Wert="jackengroesseId" />
+            <Auswahlfeld Label="Hosengröße" Name="hosengroesse" Eintraege="@hosengroessen" @bind-Wert="hosengroesseId" />
+            </Feldgruppe>
+
+            @if (speicherfehler is not null)
+            {
+                <MudAlert Severity="Severity.Error" role="alert" Class="mt-3">@speicherfehler</MudAlert>
+            }
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit"
+                       Class="mt-3" Disabled="@speichert">Speichern</MudButton>
+        </EditForm>
+
+        <Feldgruppe Titel="Ämter" Class="mt-6">
+        @* Dasselbe Machwerk wie bei den Instrumenten: Auswahl plus "Hinzufuegen" ueber der
+           Liste, jede Zeile einzeln entfernbar. Angeboten wird nur, was das Mitglied noch
+           NICHT traegt - ein Amt zweimal gaebe es ohnehin eine Fehlermeldung. *@
+        <EditForm Model="@this" OnValidSubmit="@AmtHinzufuegen" class="fs-amt-neu">
+            <div class="fs-eingabezeile mb-4">
+                <Auswahlfeld Label="Amt" Name="amt" Eintraege="@FreieAemter" @bind-Wert="neuesAmtId" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit"
+                           Class="mb-3" Disabled="@(neuesAmtId is null || amtLaeuft)">Hinzufügen</MudButton>
+            </div>
+        </EditForm>
+
+        @if (m.Aemter.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">Dieses Mitglied trägt kein Amt.</MudText>
+        }
+        else
+        {
+            <Zuordnungsliste T="AmtZeileDto" Class="mb-4" Gesperrt="@amtLaeuft"
+                             Eintraege="@m.Aemter.OrderBy(z => Amtsname(z.AmtId), StringComparer.CurrentCulture)"
+                             Text="@(z => Amtsname(z.AmtId))"
+                             Entfernen="@(z => AmtEntfernen(z.AmtId))" />
+        }
+
+        </Feldgruppe>
+
+        <Feldgruppe Titel="Ausgegebenes Material">
+
+        @* **Zuordnen wie bei den Aemtern**, seit dem 2026-09-15: Auswahl plus "Zuordnen"
+           ueber der Liste. Angeboten wird nur, was gerade frei ist - was schon jemand hat
+           oder ausgemustert wurde, steht nicht zur Wahl. Die Zuordnung sitzt technisch am
+           Gegenstand (`AusgegebenAnMitgliedId`), zu bedienen ist sie hier wie jede andere. *@
+        <EditForm Model="@this" OnValidSubmit="@MaterialZuordnen" class="fs-material-neu">
+            <div class="fs-eingabezeile mb-4">
+                <Auswahlfeld Label="Freies Material" Name="material" Eintraege="@FreiesMaterial"
+                             @bind-Wert="neuesMaterialId" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" ButtonType="ButtonType.Submit"
+                           Class="mb-3" Disabled="@(neuesMaterialId is null || materialLaeuft)">Zuordnen</MudButton>
+            </div>
+        </EditForm>
+
+        @if (material.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                An dieses Mitglied ist nichts ausgegeben.
+            </MudText>
+        }
+        else
+        {
+            @* "Zurueckgeben" statt "Entfernen": Der Gegenstand verschwindet nicht, er
+               kommt zurueck in den Bestand. *@
+            <Zuordnungsliste T="AusruestungsgegenstandDto" Eintraege="@material" Gesperrt="@materialLaeuft"
+                             Text="@Materialtext" EntfernenText="Zurückgeben"
+                             Entfernen="@MaterialZurueckgeben">
+                <Zusatzaktionen Context="stueck">
+                    <MudButton Variant="Variant.Text"
+                               OnClick="@(() => MaterialBearbeiten(stueck))">Bearbeiten</MudButton>
+                </Zusatzaktionen>
+            </Zuordnungsliste>
+        }
+        </Feldgruppe>
+    }
+</Ladezustand>

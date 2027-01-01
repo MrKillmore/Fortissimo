@@ -1,0 +1,43 @@
+@page "/mein/kontaktdaten"
+@attribute [Authorize]
+
+<PageTitle>Kontaktdaten</PageTitle>
+
+<Seitenkopf Titel="Kontaktdaten" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(Profil is null)"
+             LeerText="Dein Profil konnte nicht geladen werden.">
+@* Eine eigene SEITE, kein Dialog (Vorgabe vom 2026-09-15: alle Formulare sind Einzelseiten) -
+   ueber den gemeinsamen Baustein FormularSeite (Titel, Abbrechen, Speichern mit Spinner). Das
+   <EditForm> und dessen Sperrzustand gehoeren seit Korrekturrunde 2 zu Aufgabe 7
+   vollstaendig dem Baustein - diese Seite braucht dafuer nur noch eine Speichern()-Methode.
+   Siehe KontaktdatenDialog.razor.cs fuer die Feld<T>-Logik. Kein DataAnnotationsValidator:
+   Alle fuenf Felder sind freier Text ohne clientseitige Formatpruefung, die
+   E-Mail-Formatpruefung passiert serverseitig (FeldEmailOderNull) und kommt als ApiFehler
+   zurueck.
+
+   Der Titel "Kontaktdaten" kommt seit WICHTIG 9 der Abschlusspruefung nicht mehr von hier,
+   sondern von der aufrufenden Seite ueber ShowAsync("Kontaktdaten", parameter) - siehe
+   Profil.razor.cs. *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="/mein/profil" Speichern="@Speichern" Model="@this" Class="fs-kontakt">
+    @* Dieselben zwei Gruppen wie im Mitglied-Formular der Verwaltung (Anschrift /
+       Erreichbarkeit) - es sind dieselben fuenf Spalten. *@
+    <Feldgruppe Titel="Anschrift">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="strasse" Label="Straße" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "strasse" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="plz" Label="PLZ" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "plz" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="ort" Label="Ort" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "ort" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Erreichbarkeit" Class="mb-0">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="telefon" Label="Telefon" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "telefon" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="email" Label="E-Mail" InputType="InputType.Email" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "email" })" />
+    </Feldgruppe>
+
+</FormularSeite>
+
+</Ladezustand>

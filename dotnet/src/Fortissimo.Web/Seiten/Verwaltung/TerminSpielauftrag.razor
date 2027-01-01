@@ -1,0 +1,55 @@
+@* Der Spielauftrag (Vertrag) zu einem Termin. Gegenstueck zu
+   components/SpielauftragSection.tsx - derselbe Aufbau wie die Rechnung daneben, nur ohne
+   Betrag und ohne Zahlungsart.
+
+   Bewusst NICHT mit der Rechnung zu einer Komponente zusammengezogen: Die Vorlage haelt
+   beide getrennt, die DTOs sind verschieden, und der einzige gemeinsame Teil - der
+   Kundenpost-Dialog - ist bereits ein eigener Baustein. Eine gemeinsame Huelle muesste
+   ueber Generik oder Rueckrufe verbinden, was hier nur zufaellig gleich aussieht. *@
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (spielauftrag is not { } s)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="fs-spielauftrag-erzeugen"
+                   Disabled="@laeuftAktion" OnClick="@Erzeugen">Spielauftrag erzeugen</MudButton>
+    }
+    else
+    {
+        <div class="d-flex align-end gap-3 flex-wrap">
+            <Auswahlfeld Label="Status" Name="spielauftrag-status" Eintraege="@Statuswerte"
+                         Wert="@((int)s.Status)" WertChanged="@StatusGewaehlt" Pflicht="true"
+                         Breite="14rem" />
+            @if (anhang is { } a)
+            {
+                @* Zwei Knoepfe wie bei der Rechnung - siehe die Begruendung dort. *@
+                <MudButton Variant="Variant.Outlined" Class="mb-3 fs-pdf-anzeigen"
+                           OnClick="@(() => DialogService.ZeigeVorschau(a))">PDF anzeigen</MudButton>
+                <MudButton Variant="Variant.Outlined" Class="mb-3 fs-pdf-download"
+                           OnClick="@(() => Herunterladen(a))">PDF herunterladen</MudButton>
+                @* "Wird geladen…" wie bei der Rechnung - siehe die Begruendung dort. *@
+                <MudButton Variant="Variant.Outlined" Class="mb-3 fs-kundenpost"
+                           Disabled="@laeuftAktion" OnClick="@AnKundenSenden">
+                    An Kunden senden
+                </MudButton>
+            }
+            else if (anhangFehlt)
+            {
+                @* Siehe TerminRechnung. *@
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3 fs-anhang-fehlt">
+                    Die PDF-Datei ist nicht mehr vorhanden.
+                </MudText>
+            }
+        </div>
+
+        @* Siehe TerminRechnung: Loescht den ganzen Vorgang samt PDF, damit sich ein neuer
+           erzeugen laesst - je Termin ist nur einer moeglich. *@
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" Class="mb-3 fs-spielauftrag-loeschen"
+                   Disabled="@laeuftAktion" OnClick="@Loeschen">Spielauftrag löschen</MudButton>
+
+        @if (s.VersendetAm is { } wann)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                Versendet am @Anzeige.Zeitpunkt(wann) an @s.VersendetAn
+            </MudText>
+        }
+    }
+</Ladezustand>

@@ -1,0 +1,12 @@
+{
+  "name": "Fortissimo",
+  "short_name": "Fortissimo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EC",
+  "theme_color": "#1C2A3A",
+  "icons": [
+    { "src": "bilder/fortissimo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "bilder/fortissimo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,139 @@
+@page "/mein/profil"
+@attribute [Authorize]
+
+<PageTitle>Profil</PageTitle>
+
+<Seitenkopf Titel="Profil" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(profil is null)" LeerText="Profil nicht gefunden.">
+    @if (profil is not null)
+    {
+        @* EINE Flaeche mit Feldgruppen darin - dieselbe Form wie jedes Formular der
+           Anwendung. Bis v3.1.3 waren es zwei MudCard (eine zweite Flaechenform neben
+           `Flaeche`) und darunter fuenf Abschnitte, die frei auf dem Untergrund standen. *@
+        <Flaeche>
+            <Feldgruppe Titel="Kontaktdaten">
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var zeile in Kontaktzeilen)
+                    {
+                        <div class="d-flex justify-space-between gap-2">
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@zeile.Label</MudText>
+                            <MudText Typo="Typo.body2">@zeile.Wert(profil)</MudText>
+                        </div>
+                    }
+                </div>
+                <MudButton Variant="Variant.Outlined" Class="fs-kontakt-aendern mt-3" OnClick="@KontaktdatenAendern">
+                    Ändern
+                </MudButton>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-2">
+                    Diese Adresse dient dem Verein zur Kontaktaufnahme. Deine Anmelde-Adresse ändert sich dadurch nicht.
+                </MudText>
+            </Feldgruppe>
+
+            <Feldgruppe Titel="Mitgliedschaft">
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var zeile in Stammdatenzeilen)
+                    {
+                        <div class="d-flex justify-space-between gap-2">
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@zeile.Label</MudText>
+                            <MudText Typo="Typo.body2">@zeile.Wert(profil)</MudText>
+                        </div>
+                    }
+                </div>
+            </Feldgruppe>
+
+            <Feldgruppe Titel="Instrument und Stimme">
+                @if (profil.Instrumentenzuordnungen.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Dir ist aktuell kein Instrument zugeordnet.
+                    </MudText>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-1">
+                        @foreach (var zuordnung in profil.Instrumentenzuordnungen)
+                        {
+                            <MudText Typo="Typo.body2">@Instrumentenzeile(zuordnung)</MudText>
+                        }
+                    </div>
+                }
+            </Feldgruppe>
+
+            <Feldgruppe Titel="Ausrüstung">
+                @if (profil.Ausruestung.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Dir ist aktuell keine Vereinsausrüstung zugeordnet.
+                    </MudText>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-1">
+                        @foreach (var gegenstand in profil.Ausruestung)
+                        {
+                            <MudText Typo="Typo.body2">@Ausruestungszeile(gegenstand)</MudText>
+                        }
+                    </div>
+                }
+            </Feldgruppe>
+
+            @if (profil.Kinder.Count > 0)
+            {
+                <Feldgruppe Titel="Kinder">
+                    <div class="d-flex flex-column gap-1 mb-1">
+                        @foreach (var kind in profil.Kinder)
+                        {
+                            <MudText Typo="Typo.body2">@kind.Name</MudText>
+                        }
+                    </div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+                        Für diese Personen kannst du Termin-Antworten geben.
+                    </MudText>
+                </Feldgruppe>
+            }
+
+            <Feldgruppe Titel="Benachrichtigungen">
+                @* Der perEmail-Schalter sass bis Aufgabe 8 in der Kontaktdaten-Karte oben - hierher
+                   gezogen, weil er inhaltlich zur Benachrichtigung gehoert, nicht zur Kontaktadresse
+                   (die Vorlage tut es ebenso: frontend/.../profil/page.tsx haengt PushEinstellung
+                   genau hier ein, mit demselben HatPushAbo-Gate). *@
+                <PushEinstellung HatPushAbo="@profil.HatPushAbo" PerEmail="@profil.BenachrichtigungPerEmail"
+                                 PerEmailGeaendert="@EmailWahlGeaendert" />
+                @if (emailWahlFehler is not null)
+                {
+                    <MudAlert Severity="Severity.Error" role="alert" Class="mt-2" Dense="true">@emailWahlFehler</MudAlert>
+                }
+            </Feldgruppe>
+
+            <Feldgruppe Titel="Konto" Class="mb-0">
+                <MudText Typo="Typo.body2">
+                    <MudLink Href="/passwort-aendern">Passwort ändern</MudLink>
+                </MudText>
+                @* Korrekturrunde 1 zu Aufgabe 8: Der Mitgliederbereich hatte ueberhaupt keinen
+                   Abmelden-Weg - weder hier noch in MitgliedLayout (vier Reiter, keine Kopfleiste).
+                   Bewusst als MudButton, nicht als MudLink: Ein MudLink ohne Href faellt aus der
+                   Tab-Reihenfolge (siehe Kommentar zu KalenderTaste in TerminKarte.razor.cs), ein
+                   MudButton ist ein echtes <button> und braucht diesen Umweg nicht. Platzierung auf
+                   der Profilseite, nicht in einer eigenen Kopfleiste: "Passwort ändern" steht als
+                   Konto-Aktion bereits hier, keine neue Chrome-Ebene noetig, und ueber den
+                   Profil-Reiter ist der Weg von jeder der vier Seiten aus in genau zwei Antippern
+                   erreichbar. *@
+                <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="@Abmelden"
+                           Class="mt-2 pa-0" Style="text-transform: none; min-height: 44px;">
+                    Abmelden
+                </MudButton>
+                @if (version is not null)
+                {
+                    @* "Version 1.2.3 · Was ist neu" - dieselbe Zeile wie in der Vorlage
+                       (VersionsHinweis.tsx), die den Aenderungsverlauf von hier aus erreichbar
+                       macht. Ohne diesen Link waere /changelog fuer Mitglieder gar nicht zu
+                       finden. *@
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mt-1">
+                        Version @version.Version · <MudLink Href="/changelog" Typo="Typo.caption">Was ist neu</MudLink>
+                    </MudText>
+                }
+            </Feldgruppe>
+        </Flaeche>
+    }
+</Ladezustand>

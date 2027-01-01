@@ -1,0 +1,16 @@
+# Kontext der beiden Builds (Backend und Oberflaeche) ist das Projektverzeichnis,
+# damit VERSION und CHANGELOG.md ins Backend-Image kommen. Alles andere bleibt
+# draussen - sonst wandern Sicherungen, Altdaten und das Notenarchiv-Material in
+# jeden Build-Kontext.
+*
+!dotnet/
+!VERSION
+!LICENSE
+!LICENSE-EXCEPTION.md
+!licenses/
+!CHANGELOG.md
+dotnet/**/bin
+dotnet/**/obj
+dotnet/tests
+# Bildvorlagen, aus denen wwwroot entsteht - im Image werden sie nicht gebraucht.
+dotnet/images

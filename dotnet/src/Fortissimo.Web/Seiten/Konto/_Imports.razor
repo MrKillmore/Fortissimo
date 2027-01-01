@@ -1,0 +1,14 @@
+@* Kontoseiten: angemeldet, aber ohne Bezug zu einer der beiden Ansichten. Die Vorlage legt
+   den Aenderungsverlauf in die Route-Group (konto), "weil er aus beiden Ansichten erreichbar
+   ist" ((konto)/changelog/page.tsx), und waehlt dort die Schale nach Rolle. Genau das tut
+   jetzt auch `KontoLayout` - bis zum 2026-09-15 stand hier die schmale Schale ohne jede
+   Navigation, was dem Nutzer als Befund B-11 aufgefallen ist ("die Sidebar verschwindet
+   komplett").
+
+   "@attribute [Authorize]" hier und nicht an der Seite: Die Vorlage steckt den Verlauf
+   hinter den AuthGuard des Kontobereichs - die Anmeldeseite zeigt die Versionsnummer
+   deshalb ausdruecklich OHNE Link ("dort ist die Verlaufsseite noch nicht erreichbar",
+   VersionsHinweis.tsx). Der Endpunkt GET /version ist zwar anonym erreichbar, das aendert
+   aber nichts daran, wo die Vorlage die Seite aufhaengt. *@
+@attribute [Authorize]
+@layout KontoLayout

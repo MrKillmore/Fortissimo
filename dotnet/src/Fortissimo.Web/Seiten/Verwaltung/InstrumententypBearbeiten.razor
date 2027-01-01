@@ -1,0 +1,20 @@
+@page "/instrumententypen/{Id:int}/bearbeiten"
+
+<PageTitle>@(typ?.Wert ?? "Instrument")</PageTitle>
+
+<Seitenkopf Titel="@(typ?.Wert ?? "Instrument")" Untertitel="Instrumente" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(typ is null)"
+             LeerText="Dieses Instrument gibt es nicht.">
+    <InstrumententypFormular Typ="@typ" Vortragsarten="@vortragsarten" />
+
+    @* Die Dateianhaenge stehen jetzt UNTER dem Formular, nicht mehr in einem zweiten Dialog
+       ueber dem ersten: Seit das Formular eine Seite ist, gab es dafuer keinen Grund mehr
+       ("das macht mit den Dateianhaengen ueberall auch gar keinen Sinn mehr", Nutzer am
+       2026-09-15). Dieselbe Form wie beim Musikstueck. *@
+    <Flaeche>
+        <Feldgruppe Titel="Dateianhänge" Class="mb-0">
+            <Dateiliste EntityType="Instrumententyp" EntityId="@Id" />
+        </Feldgruppe>
+    </Flaeche>
+</Ladezustand>

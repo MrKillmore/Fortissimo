@@ -1,0 +1,103 @@
+@page "/nachrichten/neu"
+
+@* Eine neue Nachricht an mehrere Mitglieder. Gegenstueck zu
+   app/(verwaltung)/nachrichten/neu/page.tsx.
+
+   Das Postfach ist die GRUNDzustellung und nicht abwaehlbar - PUSH steht deshalb immer
+   in `kanaele`. Die Maske fragt nur nach dem zusaetzlichen Weg (Kommentar der Vorlage). *@
+
+<PageTitle>Neue Nachricht</PageTitle>
+
+<Seitenkopf Titel="Neue Nachricht" />
+
+<FormularSeite Speichern="@Senden" Zurueck="/nachrichten" SpeichernText="@(sendet ? "Wird gesendet…" : "Senden")"
+               Pflichtfelder="@(new[] { FeldEingabe.Leer(betreff), FeldEingabe.Leer(text), Auswahlfehlt })">
+    @* KEIN `Immediate`: Ein MudTextField mit `Immediate` verdrahtet `oninput` STATT
+       `onchange` - das Feld hat danach ueberhaupt keinen `onchange`-Handler mehr. Alle
+       uebrigen Formulare des Projekts (KundeFormular, MusikstueckFormular, Ausruestung,
+       Terminarten) kommen ohne aus und melden den Wert beim Verlassen des Feldes; ein
+       Sonderweg allein hier waere eine zweite Machart fuer dieselbe Sache. *@
+    <Feldgruppe Titel="Nachricht">
+        <MudTextField Variant="Variant.Outlined" @bind-Value="betreff" Label="Betreff" Required="true" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "betreff" })" />
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="text" Label="Text" Required="true" Lines="5" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "text" })" />
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Versandweg">
+        <MudCheckBox @bind-Value="perEmail" Label="Zusätzlich per E-Mail versenden" Dense="true"
+                     UserAttributes="@(new() { ["name"] = "per-email" })" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+            Im Postfach der App landet die Nachricht in jedem Fall.
+        </MudText>
+    </Feldgruppe>
+
+    @* Die Empfaengerwahl ist eine Feldgruppe wie jede andere - bis v3.1.3 trug sie eine
+       eigene <h2>-Zeile mit zwei Knoepfen daneben und sah damit aus wie ein Fremdkoerper
+       zwischen den uebrigen Formularen ("Kommunikation-Formular - sieht voellig anders aus,
+       als alle anderen Formulare - warum?", Nutzer am 2026-09-15). Die Zahl der Gewaehlten
+       steht jetzt im Gruppentitel, die beiden Knoepfe als erste Zeile darin. *@
+    <Feldgruppe Titel="@($"Empfänger ({auswahl.Count} ausgewählt)")" Class="mb-0">
+        <div class="d-flex gap-2 flex-wrap mb-2">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@AlleWaehlen">Alle auswählen</MudButton>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@KeineWaehlen">Keine</MudButton>
+        </div>
+
+        <Empfaengerfilter Mitglieder="@mitglieder" Ergaenzt="@Ergaenzen" />
+
+        @if (mitgliederfehler is not null)
+        {
+            @* KEIN `Notfalls` um die Mitgliederliste: Sie ist die HAUPTliste dieses
+               Formulars - ohne sie laesst sich kein Empfaenger waehlen und nichts
+               absenden. Ein stumm leeres Formular waere eine Sackgasse. *@
+            <MudAlert Severity="Severity.Error" role="alert" Class="my-2">
+                @mitgliederfehler
+            </MudAlert>
+        }
+
+        @* Eine `Tabelle` statt der <ul> der Vorlage: Bei 105 Mitgliedern ist "finde Meier"
+           der haeufigste Handgriff, und die globale Vorgabe verlangt fuer Tabellen Suche
+           und Sortierung. `OhneBlaettern`, weil eine Auswahl ueber einen Seitenumbruch
+           hinweg der sicherste Weg ist, jemanden zu vergessen (dieselbe Begruendung wie
+           an der Zusagenliste in 4d). Die Mehrfachauswahl kann `Tabelle` seit Plan 3. *@
+        <Tabelle T="MitgliedDto" SpeicherId="nachricht-empfaenger" Items="@mitglieder" Spalten="@Spalten"
+                 Auswahl="@auswahl" AuswahlChanged="@AuswahlGeaendert" OhneBlaettern="true" />
+
+        @* **Dauerhafter Live-Bereich, nicht erst beim Erscheinen eingefuegt.** Ein
+           `role="status"` wirkt nur, wenn das Element schon im Baum steht, BEVOR sich sein
+           Inhalt aendert; ein Absatz, der samt Rolle neu eingehaengt wird, bleibt bei
+           einem Teil der Vorleseprogramme stumm (Befund K-7 der Modulpruefung). Deshalb
+           steht der Umschlag immer da und nur sein Text kommt und geht. Die beiden
+           Meldungen teilen sich KEINEN Umschlag: Sie kommen und gehen unabhaengig, und
+           ein gemeinsamer Bereich sagte bei jeder Aenderung beide an. *@
+        <div role="status" aria-live="polite">
+        @if (auswahl.Count == 0)
+        {
+            @* **Die Feldmeldung der Vorlage** (nachrichten/neu/page.tsx:61-63, 129-131).
+               Die Vorlage sperrt den Knopf NICHT wegen fehlender Empfaenger, sondern
+               laesst absenden und schreibt dann diesen Satz. 4e sperrt den Knopf (Machart
+               seit 4b) UND sagt, welches der drei Pflichtfelder fehlt: Ein grauer Knopf
+               allein laesst den Benutzer raten. `role="status"`, nicht `alert` - es ist
+               ein Hinweis auf einen noch nicht erreichten Zustand, kein Fehler. *@
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2 fs-keine-empfaenger">
+                Bitte mindestens einen Empfänger auswählen.
+            </MudText>
+        }
+        </div>
+
+        <div role="status" aria-live="polite">
+        @if (!perEmail && OhneKonto > 0)
+        {
+            @* Die wichtigste Nebenfunktion dieser Seite: Ein Mitglied ohne Benutzerkonto
+               hat kein Postfach und bekaeme die Nachricht sonst GAR NICHT - und zwar
+               lautlos (Kommentar der Vorlage). *@
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="mt-2 fs-ohne-konto">
+                @(OhneKonto == 1
+                    ? "Ein ausgewählter Empfänger hat kein Benutzerkonto und erhält die Nachricht nur, wenn Sie den E-Mail-Versand aktivieren."
+                    : $"{OhneKonto} ausgewählte Empfänger haben kein Benutzerkonto und erhalten die Nachricht nur, wenn Sie den E-Mail-Versand aktivieren.")
+            </MudText>
+        }
+        </div>
+    </Feldgruppe>
+</FormularSeite>

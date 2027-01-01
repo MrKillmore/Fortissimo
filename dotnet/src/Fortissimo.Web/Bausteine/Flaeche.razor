@@ -1,0 +1,36 @@
+@* Die EINE Flaechenform der Anwendung: leichter Schatten, 16px Innenabstand, die
+   Eckenrundung aus dem Theme. Vorbild sind die Statistikkarten - der Nutzer hat sie
+   ausdruecklich als Muster fuer alle uebrigen benannt.
+
+   Warum ein eigener Baustein und nicht 46-mal `<MudPaper Elevation="1" Class="pa-4">`:
+   Genau das stand vorher da, in drei verschiedenen Fassungen nebeneinander (umrandete
+   Kopfleisten, umrandete Karten im Mitgliederbereich, beschattete Statistikkarten). Eine
+   Aenderung an der Form musste an jeder Stelle einzeln nachgezogen werden - und wurde es
+   nicht. Hier steht sie einmal.
+
+   `Abstand` regelt nur den Aussenabstand nach unten: Eine Flaeche in einem Gitter
+   (Kennzahlen, Diagramme) braucht keinen, eine untereinander gestapelte schon. *@
+<MudPaper Elevation="1" Class="@Klassen" UserAttributes="@UserAttributes">
+    @ChildContent
+</MudPaper>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// Aussenabstand nach unten. Aus fuer Flaechen in einem Gitter, das seinen Abstand
+    /// selbst setzt.
+    [Parameter] public bool Abstand { get; set; } = true;
+
+    /// Fuellt die Hoehe der Gitterzelle - fuer Reihen gleich hoher Kacheln.
+    [Parameter] public bool VolleHoehe { get; set; }
+
+    /// Zusaetzliche Klassen der aufrufenden Seite.
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? UserAttributes { get; set; }
+
+    private string Klassen =>
+        string.Join(' ', new[] { "pa-4", Abstand ? "mb-4" : null, VolleHoehe ? "mud-height-full" : null, Class }
+            .Where(k => !string.IsNullOrEmpty(k)));
+}

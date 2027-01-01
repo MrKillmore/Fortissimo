@@ -1,0 +1,73 @@
+# Das Demosystem im öffentlichen Betrieb, neben der echten Instanz auf derselben
+# Maschine.
+#
+#   docker network create fortissimo-rand          # einmalig
+#   docker compose -f docker-compose.demo.yml -f docker-compose.demo.prod.yml up -d --build
+#
+# Was dieses Overlay ändert:
+#
+#   * Der eigene Proxy behält seine Aufgabe, verliert aber den Host-Port. Er ist
+#     der EINZIGE Container, der ins gemeinsame Netz `fortissimo-rand` reicht, und
+#     dort unter dem Namen `demosystem` erreichbar. Der Proxy der echten Instanz
+#     spricht nur mit ihm; was dahinter liegt, geht ihn nichts an.
+#   * Die Datenbank wird nicht mehr auf dem Host veröffentlicht. Lokal ist 5433
+#     bequem, auf einem Server im Netz ist es eine offene Tür.
+#   * Geheimnisse kommen aus der Umgebung statt aus dem Repository. Die Werte in
+#     `docker-compose.demo.yml` stehen öffentlich im Quelltext; wer sie kennt,
+#     kann Anmeldetoken fälschen. Für eine Demo, die sich alle zwei Stunden
+#     zurücksetzt, ist der Schaden klein — aber es kostet nichts, eigene zu setzen.
+#
+# WARUM NUR DER PROXY INS GEMEINSAME NETZ DARF — nachgemessen am 2026-09-18:
+#
+# Der erste Entwurf hängte `web` und `backend` selbst hinein, unter den Aliassen
+# `demo-web` und `demo-backend`. Das ist ein Fehler, und ein gefährlicher. Compose
+# vergibt zusätzlich zu jedem eigenen Alias immer den DIENSTNAMEN als Namen im
+# Netz — also lagen dort auch ein `backend` und ein `web`. Der Proxy der echten
+# Instanz hängt in beiden Netzen und sucht `backend:3001`; gemessen löste dieser
+# Name auf den DEMO-Container auf (172.20.0.2 statt 172.18.0.6), fünfmal von fünf.
+# Die echte Instanz hätte das Demosystem ausgeliefert — das sich alle zwei Stunden
+# zurücksetzt.
+#
+# Ein Dienstname pro Netz ist nicht abschaltbar. Deshalb geht nur der Proxy
+# hinein: Sein Dienstname `proxy` kollidiert mit nichts, weil der echte Proxy nach
+# diesem Namen nie fragt. Wer hier später etwas hinzufügt, prüft mit
+#
+#   docker run --rm --network fortissimo_default --network fortissimo-rand \
+#     alpine getent hosts backend
+#
+# ob `backend` weiterhin auf die echte Instanz zeigt.
+#
+# Unverändert bleiben die beiden Vorkehrungen, die den öffentlichen Betrieb erst
+# erlauben: kein Mailversand (MAIL_MODUS=aus) und das Zurücksetzen alle zwei
+# Stunden. Beide stehen in docker-compose.demo.yml.
+
+services:
+  proxy:
+    # Kein Host-Port: Erreichbar ist die Demo ausschließlich über den Proxy der
+    # echten Instanz, der die beiden Namen auseinanderhält.
+    ports: !reset []
+    networks:
+      # `default` muss dabeistehen: Wer `networks` an einem Dienst setzt, ersetzt
+      # die Vorgabe — ohne diese Zeile verlöre der Proxy sein eigenes Projektnetz
+      # und fände `web` und `backend` nicht mehr.
+      default:
+      rand:
+        aliases:
+          - demosystem
+
+  db:
+    # Die Portfreigabe aus der Basisdatei zurücknehmen.
+    ports: !reset []
+
+  backend:
+    environment:
+      # Die Adresse steht im Antwortlink der Zusageseite und in den Vorlagen.
+      # Sie muss die öffentliche sein, sonst zeigen die Links auf localhost.
+      APP_BASIS_URL: ${DEMO_APP_BASIS_URL:?DEMO_APP_BASIS_URL setzen, z. B. https://demo.example.org}
+      JWT_ACCESS_SECRET: ${DEMO_JWT_ACCESS_SECRET:?DEMO_JWT_ACCESS_SECRET setzen (eigener Wert, nicht der aus dem Repository)}
+      JWT_REFRESH_SECRET: ${DEMO_JWT_REFRESH_SECRET:?DEMO_JWT_REFRESH_SECRET setzen (eigener Wert, nicht der aus dem Repository)}
+
+networks:
+  rand:
+    external: true
+    name: fortissimo-rand

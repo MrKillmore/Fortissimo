@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Fortissimo.Demodaten</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Wie das Altdaten-Werkzeug: derselbe DbContext wie die API, kein zweiter
+         Datenzugriffsweg. Kein SqlClient - hier wird nichts gelesen, nur erfunden. -->
+    <ProjectReference Include="../Fortissimo.Data/Fortissimo.Data.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="BCrypt.Net-Next" />
+  </ItemGroup>
+</Project>

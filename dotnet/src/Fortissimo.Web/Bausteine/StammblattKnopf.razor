@@ -1,0 +1,14 @@
+@* Wie der DruckKnopf daneben: Symbol plus Aufschrift, die auf dem Telefon wegfaellt
+   (.fs-druckknopf in app.css) - dort teilen sich mehrere Knoepfe wenig Platz. Das
+   aria-label bleibt in jedem Fall stehen, sonst waere der Knopf fuer ein
+   Vorleseprogramm namenlos. *@
+@* aria-label steht MIT im UserAttributes-Wörterbuch und nicht daneben als Attribut:
+   MudBlazor sammelt unbekannte Attribute in genau dieser Eigenschaft, und beides
+   gleichzeitig zu setzen wirft zur Laufzeit ("cannot be set explicitly when also used to
+   capture unmatched values"). Der DruckKnopf daneben kommt ohne UserAttributes aus und
+   darf das Attribut deshalb frei schreiben. *@
+<MudButton StartIcon="@Icons.Material.Filled.Description" Disabled="@laeuft" OnClick="@Drucken"
+           Class="fs-druckknopf"
+           UserAttributes="@(new() { ["name"] = "stammblatt", ["aria-label"] = Beschriftung })">
+    <span class="fs-druckknopf-text">@(laeuft ? "Erzeuge…" : Beschriftung)</span>
+</MudButton>

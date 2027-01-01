@@ -1,0 +1,27 @@
+@* Ein Protokolleintrag in voller Laenge. Kein eigenes TitleContent (Lehre 3 aus Plan 3):
+   Der Kopf kommt ueber ShowAsync(titel, parameter) aus Protokoll.razor.cs und wird von
+   MudDialog selbst gerendert.
+
+   Nur .razor, kein .razor.cs: Diese Komponente traegt zwei Parameter und keine Logik -
+   dasselbe Muster wie Bausteine/Ladezustand.razor. *@
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">
+            @Anzeige.ZeitpunktMitUhrzeit(Eintrag.Zeitpunkt)@(Eintrag.Benutzer is null ? "" : $" · {Eintrag.Benutzer}")
+        </MudText>
+        <MudText Class="mb-3">@Eintrag.Text</MudText>
+        @if (Eintrag.Details is not null)
+        {
+            <pre class="fs-protokoll-details">@Eintrag.Details</pre>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="@(() => MudDialog.Close())">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ProtokollEintragDto Eintrag { get; set; } = null!;
+}

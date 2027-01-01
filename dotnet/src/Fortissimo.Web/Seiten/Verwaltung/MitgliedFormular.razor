@@ -1,0 +1,85 @@
+@* Die Formularfelder des Mitglieds - einmal fuer Anlegen und Bearbeiten, genau wie
+   MitgliedFormFields.tsx in der Vorlage. `Mitglied` null heisst anlegen.
+
+   Die Adress- und Kontaktfelder fehlen hier, obwohl das DTO sie traegt und die Liste sie
+   zeigt - genau wie in der Vorlage, und das ist Absicht: Plan 4 portiert, was aktiv ist.
+   Das Nachruesten ist eine fachliche Erweiterung (Pflichtfeld oder nicht? Welche
+   Pruefung? Was zeigt die Mitglieder-App davon?) und gehoert in einen eigenen Auftrag
+   (Merker fortissimo-konzeption-status, "fehlende Mitglied-Formularfelder"). *@
+<FormularSeite Fehler="@(() => fehler)" Speichern="@Speichern" Zurueck="/mitglieder" Model="@this" Class="fs-mitglied"
+               SpeichernText="@(Mitglied is null ? "Mitglied anlegen" : "Speichern")"
+               Pflichtfelder="@(new[] { vorname, nachname })">
+    @* Die Reihenfolge der Abschnitte ist die der Vorlage: erst die Person, dann die
+       Mitgliedschaft, zuletzt die Ausstattung - so, wie man einen Menschen aufnimmt. *@
+    <Feldgruppe Titel="Person">
+
+    @* Unmittelbar ueber den Auswahlfeldern, deren Listen fehlen - nicht am Fuss des
+       Formulars beim Speicherfehler. Ohne diese Meldung stuenden hier sieben leere
+       Klapplisten, und "Bitte einen Mitgliedsstatus auswählen." waere die einzige
+       Rueckmeldung eines Formulars, das gar nichts zur Auswahl anbietet. *@
+    @if (ladefehler is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">@ladefehler</MudAlert>
+    }
+
+    <Auswahlfeld Label="Anrede" Name="anrede" Eintraege="@anreden" @bind-Wert="anredeId" />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="vorname" Label="Vorname" Required="true" RequiredError="Vorname ist erforderlich"
+                  Class="mb-3" UserAttributes="@(new() { ["name"] = "vorname" })" />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="nachname" Label="Nachname" Required="true" RequiredError="Nachname ist erforderlich"
+                  Class="mb-3" UserAttributes="@(new() { ["name"] = "nachname" })" />
+    <Auswahlfeld Label="Geschlecht" Name="geschlecht" Eintraege="@geschlechter" @bind-Wert="geschlechtId" />
+    <MudDatePicker Variant="Variant.Outlined" @bind-Date="geburtsdatum" Label="Geburtsdatum" Class="mb-3" Editable="true"
+                   Margin="Margin.Dense" UserAttributes="@(new() { ["name"] = "geburtsdatum" })" />
+
+    </Feldgruppe>
+
+    @* Die Anschrift fehlte bis zum 2026-09-15 VOLLSTAENDIG - die Felder stehen im DTO, in
+       den Listenspalten und in der API, nur ein Eingabefeld gab es nie. Pflegen konnte sie
+       allein das Mitglied selbst ueber "Mein Bereich" (PATCH /mein/profil); der Verwaltung
+       blieb sie verschlossen. *@
+    <Feldgruppe Titel="Anschrift">
+
+    <MudTextField Variant="Variant.Outlined" @bind-Value="strasse" Label="Straße und Hausnummer" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "strasse" })" />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="plz" Label="PLZ" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "plz" })" />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="ort" Label="Ort" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "ort" })" />
+    <MudTextField Variant="Variant.Outlined" @bind-Value="telefon" Label="Telefon" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "telefon" })" />
+    @* InputType.Email: Auf dem Telefon erscheint die passende Tastatur. Die Pruefung selbst
+       macht das DTO (CreateMitgliedDto.Email traegt [EmailAddress]) - sie wirkt schon im
+       Browser, weil das DTO in Fortissimo.Shared liegt. *@
+    <MudTextField Variant="Variant.Outlined" @bind-Value="email" Label="E-Mail" Class="mb-3" InputType="InputType.Email"
+                  UserAttributes="@(new() { ["name"] = "email" })" />
+
+    </Feldgruppe>
+
+    <Feldgruppe Titel="Mitgliedschaft">
+
+    <MudTextField Variant="Variant.Outlined" @bind-Value="mitgliedsnummer" Label="Mitgliedsnummer" Class="mb-3"
+                  UserAttributes="@(new() { ["name"] = "mitgliedsnummer" })" />
+    <Auswahlfeld Label="Mitgliedsstatus" Name="mitgliedsstatus" Eintraege="@statuswerte"
+                 @bind-Wert="mitgliedsstatusId" Pflicht="true" />
+
+    @* Beide Daten kann die API laengst, nur das Formular bot sie nicht an - deshalb liessen
+       sie sich bis zum 2026-09-15 nur ueber die Altdatenuebernahme setzen. Sie stehen hier
+       und nicht bei den Personendaten: Ein- und Austritt gehoeren zur MITGLIEDSCHAFT, das
+       Geburtsdatum zur Person. *@
+    <MudDatePicker Variant="Variant.Outlined" @bind-Date="eintrittsdatum" Label="Eintrittsdatum" Class="mb-3" Editable="true"
+                   Margin="Margin.Dense" UserAttributes="@(new() { ["name"] = "eintrittsdatum" })" />
+    <MudDatePicker Variant="Variant.Outlined" @bind-Date="austrittsdatum" Label="Austrittsdatum" Class="mb-1" Editable="true"
+                   Margin="Margin.Dense" UserAttributes="@(new() { ["name"] = "austrittsdatum" })" />
+    @* Der Satz steht hier, weil das Feld mehr tut, als es aussieht: Die Filter der Listen
+       und die Statistik lesen das Austrittsdatum, nicht den Mitgliedsstatus. Seit dem
+       2026-09-19 gibt es zusaetzlich den Status "ausgetreten"; beides geht zusammen und
+       wird von Hand gepflegt - darum der zweite Satz im Hinweis. *@
+    <MudText Typo="Typo.caption" Class="d-block mb-3">
+        Ein gesetztes Austrittsdatum nimmt das Mitglied aus den Listen der Aktiven und aus
+        der Statistik – der Austrittstag selbst zählt noch dazu.
+        Bitte auch den Mitgliedsstatus auf „ausgetreten“ setzen.
+    </MudText>
+    <Auswahlfeld Label="Register/Stimmlage" Name="register" Eintraege="@registerwerte" @bind-Wert="registerId" />
+    </Feldgruppe>
+
+</FormularSeite>

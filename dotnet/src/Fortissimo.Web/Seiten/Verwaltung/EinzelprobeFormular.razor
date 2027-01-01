@@ -1,0 +1,25 @@
+@using Fortissimo.Shared
+@using Fortissimo.Shared.Einzelproben
+
+@* Eine Einzelprobe bearbeiten. Gegenstueck zum aufklappenden Formular unter der Liste in
+   app/(verwaltung)/probenreihen/[id]/page.tsx - hier als eigene Seite, wie an allen
+   Stammdatenseiten seit Teilplan 4b ("Formulare oeffnen eigenstaendig, nie neben der
+   Liste", Grund: mobile first).
+
+   Das DATUM steht nicht im Formular: Die Vorlage bietet es beim Bearbeiten nicht an
+   (nur Ausfall, Ort, Sonderausruestung, Probenplan). Wer sich im Datum vertut, loescht
+   die Zeile und legt sie neu an - das geht, anders als beim Termin. Es steht deshalb als
+   Titel der Feldgruppe da, nicht als Feld. *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="@($"/probenreihen/{Probe.ProbenreiheId}")" Speichern="@Speichern" Model="@this" Class="fs-einzelprobe">
+    <Feldgruppe Titel="@Anzeige.TagesdatumLang(Probe.Datum)" Class="mb-0">
+        <MudCheckBox @bind-Value="faelltAus" Label="Fällt aus" Dense="true" Class="mb-3" />
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="probenort" Label="Abweichender Probenort" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "probenort" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="sonderausruestung" Label="Sonderausrüstungs-Hinweis" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "sonderausruestung" })" />
+        <MudTextField Variant="Variant.Outlined" @bind-Value="probenplan" Label="Probenplan" Lines="3" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "probenplan" })" />
+    </Feldgruppe>
+
+</FormularSeite>

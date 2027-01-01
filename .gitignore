@@ -1,0 +1,41 @@
+.env
+# Kopien der Konfiguration (backup.sh legt sie unter backups/env/ ab, das ist ohnehin
+# ausgeschlossen - dies faengt Kopien an anderer Stelle). ".env.example" bleibt bewusst
+# erfasst: Sie ist das Muster ohne Geheimnisse und gehoert ins Git.
+.env-*
+.env.sicherung*
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+
+# Maschinenspezifische Compose-Anpassungen (z. B. ein zusaetzlich veroeffentlichter
+# Port fuer den Zugriff aus dem LAN, siehe README). Compose liest die Datei
+# automatisch mit - sie gehoert zur Installation, nicht zum Projekt.
+docker-compose.override.yml
+reverse-proxy/Caddyfile.lan
+
+# Altdaten-Uebernahme: Notenarchiv-PDFs/MP3s (2,9 GB) und personenbezogene Exporte
+# gehoeren nicht ins Repository - nur die Migrations-Skripte werden versioniert.
+tools/altdaten/music/
+tools/altdaten/daten/
+backend/.env.altdaten
+
+# Sicherungen aus backup.sh - Datenbank-Dumps und die Dateiablage bleiben auf
+# dem Server, nicht im Repository.
+backups/
+
+# Arbeitsdateien der Subagent-Steuerung (Ledger, Auftraege, Berichte, Diffs).
+# Reine Zwischenstaende einer Sitzung; der bleibende Stand steht in docs/.
+.superpowers/
+.idea/
+
+# Zwischenergebnis des Handbuch-Werkzeugs (tools/handbuch/pdf.js)
+docs/handbuch.html
+
+# Weitere Sites neben Fortissimo - Inhalte gehoeren nicht ins Repo
+zusatzseiten/*
+!zusatzseiten/.gitkeep
+
+# Bereinigter Stand für GitHub (eigenes Git-Repository, siehe tools/github/export.py)
+github-export/

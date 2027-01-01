@@ -1,0 +1,63 @@
+@page "/kunden/{Id:int}/bearbeiten"
+
+<PageTitle>@(kunde?.Name ?? "Kunde")</PageTitle>
+
+<Seitenkopf Titel="@(kunde?.Name ?? "Kunde")" Untertitel="Kunden">
+    <Aktionen>
+        <StammblattKnopf Art="Stammblattart.Kunden" Beschriftung="Stammblatt"
+                         Ids="@(() => new List<int> { Id })"
+                         Ziel="@(new Druckziel("Kunde", Id, "diesen Kunden"))" />
+        @if (kunde is not null)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Error" Class="fs-kunde-loeschen"
+                       StartIcon="@Icons.Material.Filled.DeleteOutline"
+                       OnClick="@Loeschen">Löschen</MudButton>
+        }
+        <Blaettern SpeicherId="kunden" AktuelleId="@Id"
+                   ZielFuer="@ZielFuer" Ersatz="@AlleKennungen" />
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(kunde is null)"
+             LeerText="Diesen Kunden gibt es nicht.">
+    @* Muster C: `Reiterleiste` mit gefuellten `Reiterblatt` (Bausteine/Reiterleiste.razor).
+       Nur das aktive Blatt rendert seinen Inhalt - die Dateiliste laedt damit von selbst
+       erst, wenn ihr Reiter geoeffnet wird, ohne eigenes @if.
+
+       Diese Leiste loeste MudTabs ab (Befund B8 der Nachpruefung von 4c): MudTabs schob bei
+       mehreren Reitern Blaetterknoepfe ein, die es fuer Vorleseprogramme englisch
+       beschriftet ("Scroll tabs left") und die sich von aussen nicht umbenennen lassen.
+
+       `Aktiv` ist gebunden, weil `laeuft` beim Blaettern zum naechsten Kunden die ganze
+       Reiterleiste kurz aus dem Renderbaum nimmt - ohne die gemerkte Nummer kaeme sie
+       danach auf Reiter 0 zurueck, und wer im Statistik-Reiter blaettert, landete wieder in
+       den Stammdaten. *@
+    @if (offeneTermine.Count > 0)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3">
+            Dieser Kunde kann nicht gelöscht werden, solange Termine noch offen sind:
+            <ul>
+                @foreach (var offen in offeneTermine)
+                {
+                    <li>
+                        <MudLink Href="@($"/termine/{offen.Id}/bearbeiten")" Underline="Underline.Always">
+                            @Anzeige.Tagesdatum(offen.Datum) @offen.Bezeichnung
+                        </MudLink>
+                        (@Zusagedarstellung.Text(offen.Status))
+                    </li>
+                }
+            </ul>
+        </MudAlert>
+    }
+    <Reiterleiste Beschriftung="Bereiche des Kunden" Aktiv="@panelIndex" AktivChanged="@(i => panelIndex = i)">
+        <Reiterblatt Text="Stammdaten" OhneFlaeche="true">
+            <KundeFormular Kunde="@kunde" />
+        </Reiterblatt>
+        <Reiterblatt Text="Statistik" OhneFlaeche="true">
+            <KundeStatistik KundeId="@Id" />
+        </Reiterblatt>
+        <Reiterblatt Text="Dateien">
+            <Dateiliste EntityType="Kunde" EntityId="@Id" />
+        </Reiterblatt>
+    </Reiterleiste>
+</Ladezustand>

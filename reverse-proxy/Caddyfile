@@ -1,0 +1,36 @@
+# Die Adresse kommt aus der Umgebung, damit dieselbe Datei fuer Entwicklung und
+# Produktion taugt:
+#   Entwicklung  SITE_ADDRESS=":80"                  -> nur HTTP, kein Zertifikat
+#   Produktion   SITE_ADDRESS="fortissimo.verein.de" -> Caddy holt automatisch ein
+#                                                       Let's-Encrypt-Zertifikat und
+#                                                       leitet HTTP auf HTTPS um
+# Gesetzt wird sie in docker-compose.yml (Entwicklung) bzw. aus ${FQDN} in
+# docker-compose.prod.yml (Produktion).
+{$SITE_ADDRESS} {
+	# Sicherheitsheader (V-03). Kein Einbetten in fremde Rahmen, kein Raten von Dateitypen.
+	# HSTS beginnt mit einem Tag: Ein langer Wert laesst sich nicht zurueckholen. Ueber
+	# reines HTTP (Entwicklung) beachtet der Browser ihn nicht.
+	header {
+		Content-Security-Policy "frame-ancestors 'none'"
+		# Nur meldend (V-04): Verstoesse stehen in der Browserkonsole, gesperrt wird nichts.
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+		X-Content-Type-Options "nosniff"
+		Strict-Transport-Security "max-age=86400"
+	}
+
+	handle_path /api/* {
+		reverse_proxy backend:3001
+	}
+
+	reverse_proxy web:80
+}
+
+# Weitere Sites neben Fortissimo, z. B. die Vereinshomepage als statische Seite.
+# Jede Datei *.caddy in diesem Verzeichnis bringt ihre eigenen Site-Bloecke mit;
+# Caddy holt je Name ein eigenes Zertifikat. Ein Glob ohne Treffer ist erlaubt -
+# ohne Zusatzdateien verhaelt sich der Proxy genau wie bisher.
+# Eingehaengt aus ZUSATZSEITEN_DIR (docker-compose.prod.yml), schreibgeschuetzt.
+# Nach Aenderungen dort genuegt ein Neuladen, kein Neustart:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec proxy \
+#     caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+import /srv/zusatzseiten/*.caddy

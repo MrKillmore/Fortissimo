@@ -1,0 +1,22 @@
+@* Gibt Text mit **fett** und *kursiv* aus - ohne MarkupString, wie TextMitLinks.
+
+   Der Aenderungsverlauf steht als Markdown in CHANGELOG.md und kam bis v3.1.8 roh in der
+   Oberflaeche an. Statt einer Markdown-Bibliothek nur diese beiden Auszeichnungen: Am
+   2026-09-16 ueber alle 92 Eintragszeilen gemessen kommen genau sie vor (44-mal fett,
+   zweimal kursiv), kein Code und keine Links. Ein Paket fuer zwei Zeichenpaare waere eines
+   auf Vorrat - kaeme spaeter mehr hinzu, ist der Tausch gegen Markdig eine Datei weit. *@
+@foreach (var teil in Teile)
+{
+    @switch (teil.Art)
+    {
+        case Auszeichnungsart.Fett:
+            <strong>@teil.Text</strong>
+            break;
+        case Auszeichnungsart.Kursiv:
+            <em>@teil.Text</em>
+            break;
+        default:
+            @teil.Text
+            break;
+    }
+}

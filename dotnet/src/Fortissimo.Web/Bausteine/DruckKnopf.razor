@@ -1,0 +1,24 @@
+@* Der Druckknopf der Tabelle. Eigene Komponente und nicht ein paar Zeilen in
+   Tabelle.razor.cs, damit die Tabelle kontextfrei bleibt: Blazor erzeugt eine Komponente
+   erst, wenn sie gerendert wird - Api und Dateien werden also nur dort eingespritzt, wo
+   eine Liste ueberhaupt druckbar ist. Wortgleiche Ueberlegung wie beim GridDruckKnopf der
+   Vorlage (frontend/src/components/Grid.tsx: "Ausgelagert, damit das Grid selbst
+   kontextfrei bleibt").
+
+   Nachgestellt: Mit den beiden Einspritzungen unmittelbar in Tabelle fielen 29 von 147
+   Tests um - jede Testklasse, die irgendwo eine Tabelle rendert, haette beide Dienste
+   registrieren muessen. *@
+@* Die Aufschrift faellt auf dem Telefon weg (".fs-druckknopf" in app.css) - dort teilen
+   sich drei Knoepfe 326px. Das aria-label bleibt in jedem Fall stehen: Ohne die Aufschrift
+   waere der Knopf fuer ein Vorleseprogramm sonst namenlos. *@
+<MudButton StartIcon="@Icons.Material.Filled.Print" Disabled="@laeuft" OnClick="@Drucken"
+           Class="fs-druckknopf" aria-label="@Beschriftung">
+    @* Die Aufschrift steht in einem eigenen span, damit app.css sie auf dem Telefon
+       ausblenden kann - dort teilen sich drei Knoepfe 326px, und "Drucken" kostet die
+       60px, die der Spaltenauswahl fehlen. MudBlazor selbst legt um den Text KEIN
+       Element, an dem sich ein Selektor festmachen liesse.
+
+       Das aria-label am Knopf bleibt in jedem Fall stehen: Ohne Aufschrift waere der
+       Knopf sonst namenlos, und "display: none" nimmt den Text auch Vorleseprogrammen. *@
+    <span class="fs-druckknopf-text">@(laeuft ? "Erzeuge…" : Beschriftung)</span>
+</MudButton>

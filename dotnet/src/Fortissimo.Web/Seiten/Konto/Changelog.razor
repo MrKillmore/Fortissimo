@@ -1,0 +1,54 @@
+@page "/changelog"
+
+<PageTitle>Was ist neu</PageTitle>
+
+<Seitenkopf Titel="Was ist neu" />
+
+@if (info is not null)
+{
+    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">Installierte Version @info.Version</MudText>
+}
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(verlauf is not null && verlauf.Length == 0)"
+             LeerText="Noch kein Verlauf hinterlegt.">
+    @foreach (var abschnitt in verlauf ?? [])
+    {
+        @* `section` und `h2` bleiben: Der Aenderungsverlauf ist ein DOKUMENT, kein Formular -
+           seine Abschnitte sind echte Gliederungsebenen, die ein Vorleseprogramm ansteuern
+           koennen soll. Die `Feldgruppe` waere hier die falsche Form; sie gliedert Felder.
+           Was fehlte, war nur die Flaeche darunter. *@
+        <Flaeche>
+            <section>
+                <MudText Typo="Typo.subtitle1" HtmlTag="h2">@Ueberschrift(abschnitt)</MudText>
+                @if (abschnitt.Eintraege.Length == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Keine Einträge.</MudText>
+                }
+                else
+                {
+                    @* Eine schlichte Aufzaehlung mit MudBlazors eigenen Abstandsklassen - keine
+                       eigene CSS-Regel fuer eine Liste, die der Browser von Haus aus richtig
+                       setzt (siehe app.css: dort steht nichts, was hier hineinredete). *@
+                    <ul class="mud-typography mud-typography-body2 pl-6 mt-1">
+                        @foreach (var eintrag in abschnitt.Eintraege)
+                        {
+                            @* Der Verlauf steht als Markdown in CHANGELOG.md; bis v3.1.8
+                               kamen die Sternchen roh in der Oberflaeche an. *@
+                            <li><TextMitAuszeichnung Text="@eintrag" /></li>
+                        }
+                    </ul>
+                }
+            </section>
+        </Flaeche>
+    }
+</Ladezustand>
+
+@* Der einzige Rueckweg dieser Seite - sie laeuft ohne Seitenleiste (Konto/_Imports.razor).
+   Er muss dorthin fuehren, wo der Aufrufer herkam: Wer in der Verwaltung auf "Was ist neu"
+   klickt, landete bisher im Mitgliederbereich und musste sich von dort zurueckhangeln.
+   Rollenabhaengig wie in der Vorlage, die an dieser Stelle die Schale nach Rolle waehlt. *@
+<MudText Typo="Typo.body2" Class="mt-6">
+    <MudLink Href="@(darfVerwalten ? MitgliedLayout.VerwaltungsEinstieg : "/mein/profil")">
+        @(darfVerwalten ? "Zurück zur Verwaltung" : "Zurück zum Profil")
+    </MudLink>
+</MudText>

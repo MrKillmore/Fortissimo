@@ -1,0 +1,62 @@
+@using Fortissimo.Web.Common
+
+@* Ein klassisches, gefuelltes Kreisdiagramm fuer Anteile an einem Ganzen - anders als der
+   Ring ohne Loch in der Mitte. Gegenstueck zu components/diagramme/Torte.tsx.
+
+   Die Legende traegt Anzahl und Prozentwert, das Diagramm selbst bleibt unbeschriftet und
+   ruhig (Kommentar der Vorlage).
+
+   Rohes <svg> wie beim Ring: MudBlazor 9.9 hat keine Diagrammkomponente, die ohne eigenes
+   Theming auskaeme. Als "unvermeidbar roh" im Plan benannt.
+
+   **Jede gebrochene Zahl geht ueber `Diagrammrechnung.Zahl`** (InvariantCulture). Die
+   Anwendung laeuft auf de-DE, und ein `d="M 110,5 110,5 …"` waere ungueltiges SVG: Das
+   Komma ist dort ein Trennzeichen zwischen zwei Koordinaten, ein Zahlenpaar wuerde also zu
+   vieren. Betroffen sind Mittelpunkt, Radius und jeder Bogenpunkt - `Groesse` selbst ist
+   ein `int` und traegt unter keiner Kultur ein Trennzeichen. *@
+@if (Gefuellt.Count == 0)
+{
+    <MudText Typo="Typo.body2" Color="Color.Secondary">Keine Daten vorhanden.</MudText>
+}
+else
+{
+    <div class="d-flex align-center gap-4 flex-wrap">
+        @* role="img" mit aria-label: Ohne die Auszeichnung waere die Torte fuer ein
+           Vorleseprogramm ein leerer Kasten. Der Text nennt jede Kategorie mit Anzahl und
+           Prozentwert - dieselbe Ueberlegung wie beim Ring. *@
+        <svg width="@Groesse" height="@Groesse" viewBox="@($"0 0 {Groesse} {Groesse}")"
+             role="img" aria-label="@Beschreibung">
+            @if (Gefuellt.Count == 1)
+            {
+                @* Ein einziges Segment ist der volle Kreis - ein Bogen von A nach A wuerde
+                   nichts zeichnen (Kommentar der Vorlage). *@
+                <circle cx="@Diagrammrechnung.Zahl(Mitte)" cy="@Diagrammrechnung.Zahl(Mitte)"
+                        r="@Diagrammrechnung.Zahl(Radius)" class="fs-fuellfarbe-0"></circle>
+            }
+            else
+            {
+                @for (var i = 0; i < Gefuellt.Count; i++)
+                {
+                    @* Die FUELLfamilie (nur `fill`), dazu `fs-tortensegment` fuer den Strich.
+                       Getrennte Familien, siehe die Begruendung an den CSS-Regeln - eine
+                       Klasse, die beides setzt, machte aus dem Ring eine Scheibe. *@
+                    <path d="@Sektor(i)" class="@($"fs-fuellfarbe-{i % 8} fs-tortensegment")"
+                          stroke-width="1.5"></path>
+                }
+            }
+        </svg>
+
+        <ul class="fs-legendenliste">
+            @for (var i = 0; i < Gefuellt.Count; i++)
+            {
+                @* Das Legendenkaestchen ist ein <span> und braucht einen HINTERGRUND, kein
+                   `fill` - deshalb die Fuellfamilie plus die Uebersetzungsregel in app.css. *@
+                <li class="fs-legende">
+                    <span class="@($"fs-legende-farbe fs-fuellfarbe-{i % 8}")"></span>
+                    <span>@Gefuellt[i].Label</span>
+                    <span class="fs-balken-zahl">@Gefuellt[i].Anzahl · @Diagrammrechnung.Prozent(Prozente[i]) %</span>
+                </li>
+            }
+        </ul>
+    </div>
+}

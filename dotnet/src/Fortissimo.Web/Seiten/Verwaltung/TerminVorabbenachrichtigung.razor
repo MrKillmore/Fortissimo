@@ -1,0 +1,52 @@
+@page "/termine/{TerminId:int}/vorabbenachrichtigung"
+
+@* Die Vorabbenachrichtigung an alle Mitglieder, für die an diesem Termin eine Zusage erzeugt
+   wurde. Eine eigene Seite statt eines Dialogs (Vorgabe vom 2026-09-15: Formulare öffnen
+   eigenständig) - wie die Post an den Kunden.
+
+   Eine reine Information: kein Antwortlink, keine Folgeaktion. Die Erinnerungsautomatik
+   bleibt unberührt, und die Seite lässt sich beliebig oft benutzen. *@
+<PageTitle>Vorabbenachrichtigung</PageTitle>
+
+<Seitenkopf Titel="Vorabbenachrichtigung" Untertitel="@Untertitel">
+    <Aktionen>
+        @* Der Rückweg steht im Formular selbst. Scheitert schon das Laden (etwa weil noch
+           keine Zusagen erzeugt sind), gibt es kein Formular - dann trägt ihn der Kopf. *@
+        @if (ladefehler is not null)
+        {
+            <MudButton Variant="Variant.Text" Href="@Zurueck" Class="fs-zur-liste"
+                       StartIcon="@Icons.Material.Filled.ArrowBack">Zurück zum Termin</MudButton>
+        }
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@ladefehler" Leer="@(vorschau is null)"
+             LeerText="Für diesen Termin lässt sich keine Vorabbenachrichtigung erzeugen.">
+    <FormularSeite Fehler="@(() => sendefehler)" Zurueck="@Zurueck" RueckwegText="Zurück zum Termin"
+                   Speichern="@Senden" Model="@this" Class="fs-vorabbenachrichtigung"
+                   SpeichernText="@SendenText">
+        <Feldgruppe Titel="Nachricht" Class="mb-0">
+            <div class="mb-3">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">Empfänger</MudText>
+                <MudText Typo="Typo.body1" Class="fs-vorab-empfaenger">@EmpfaengerText</MudText>
+            </div>
+
+            @* Die Vorschau lädt beim Verlassen des Feldes (MudTextField meldet den Wert ohne
+               Immediate erst dann), nicht bei jedem Tastendruck. *@
+            <MudTextField Variant="Variant.Outlined" Value="@vortext" ValueChanged="@VortextGeaendert" T="string"
+                          Label="Vortext (optional)" Lines="4" MaxLength="@VorabbenachrichtigungDto.VortextMaxLaenge"
+                          Counter="@VorabbenachrichtigungDto.VortextMaxLaenge" Class="mb-3"
+                          HelperText="Steht vor den Termindetails."
+                          UserAttributes="@(new() { ["name"] = "vorab-vortext" })" />
+
+            @if (vorschau is { } v)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">So sieht die Nachricht aus</MudText>
+                <MudPaper Outlined="true" Class="pa-3 fs-vorab-vorschau">
+                    <MudText Typo="Typo.subtitle2" Class="fs-vorab-betreff">@v.Betreff</MudText>
+                    <MudText Typo="Typo.body2" Style="white-space: pre-wrap;" Class="fs-vorab-text">@v.Text</MudText>
+                </MudPaper>
+            }
+        </Feldgruppe>
+    </FormularSeite>
+</Ladezustand>

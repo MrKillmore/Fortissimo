@@ -1,0 +1,117 @@
+﻿@page "/termine/{Id:int}/bearbeiten"
+
+<PageTitle>@(termin?.Bezeichnung ?? "Termin")</PageTitle>
+
+<Seitenkopf Titel="@(termin?.Bezeichnung ?? "Termin")" Untertitel="@Kopfzeile">
+    <Aktionen>
+        @* Die zwei Marken der Vorlage. Kein Blaettern: Die Standardansicht der Terminliste
+           ist die Agenda, und die ist keine `Tabelle` - sie fuettert den
+           Reihenfolgespeicher nicht. Ein Blaetterwerk, das im Normalfall unsichtbar bliebe,
+           waere schlechter als keines (siehe "Was 4d ausdruecklich NICHT baut", Punkt 5). *@
+        @* "Zur Liste" IMMER, nicht nur in den Nicht-Stammdaten-Reitern wie in der Vorlage:
+           Dort haengt der Knopf am Platz des Speichern-Knopfes und wechselt mit dem Reiter.
+           Hier steht Speichern im Formular (FormularSeite), der Platz ist also frei - und
+           ein Rueckweg, der beim Reiterwechsel verschwindet und wiederkommt, waere
+           unruhiger als einer, der steht. Ohne ihn gaebe es aus den Unterreitern gar keinen
+           Weg zurueck: Der Seitenkopf traegt seit 4c keine Brotkrume mehr.
+           `Href` statt `OnClick` - Lehre 4 aus Plan 3. *@
+        <MudButton Variant="Variant.Text" Href="@Rueckweg" Class="fs-zur-liste"
+                   StartIcon="@Icons.Material.Filled.ArrowBack">@(Rueckweg == Terminliste ? "Zur Liste" : "Zurück")</MudButton>
+        @* Erst wenn der Termin geladen ist: Der Knopf braucht dessen Datum fuer die
+           Rueckfrage, und ein Knopf, der ins Leere greift, waere schlimmer als keiner. *@
+        @if (termin is not null)
+        {
+            <MudButton Variant="Variant.Text" Class="fs-termin-kopieren"
+                       StartIcon="@Icons.Material.Filled.ContentCopy"
+                       OnClick="@Kopieren">Ins nächste Jahr</MudButton>
+        }
+        @* Nur wenn der Server das Löschen erlaubt (keine Rechnung, nicht abgeschlossen). Entsteht
+           die Sperre erst während die Seite offen ist - eine Rechnung im Abrechnungsreiter -,
+           prüft `Loeschen` beim Klick noch einmal und nennt den Grund. *@
+        @if (termin is not null && loeschvorschau is { Loeschbar: true })
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Error" Class="fs-termin-loeschen"
+                       StartIcon="@Icons.Material.Filled.DeleteOutline"
+                       OnClick="@Loeschen">Löschen</MudButton>
+        }
+        @if (termin is { } t)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@Ton(t.Status)">
+                @Zusagedarstellung.Text(t.Status)
+            </MudChip>
+            @if (zusageZahlen.Gesamt > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@(zusageZahlen.Offen > 0 ? Color.Warning : Color.Success)">
+                    @zusageZahlen.Zugesagt von @zusageZahlen.Gesamt zugesagt
+                </MudChip>
+            }
+        }
+    </Aktionen>
+</Seitenkopf>
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(termin is null)"
+             LeerText="Diesen Termin gibt es nicht.">
+    @* Muster C: `Reiterleiste` mit gefuellten `Reiterblatt` (Bausteine/Reiterleiste.razor).
+       Nur das aktive Blatt rendert seinen Inhalt - die Unterbereiche laden damit von selbst
+       erst beim Oeffnen ihres Reiters, ohne eigenes @if.
+
+       `Aktiv` ist gebunden, weil `laeuft` beim Neuladen die ganze Reiterleiste kurz aus dem
+       Renderbaum nimmt. Verschwindet ein Blatt (der Abrechnungsreiter, wenn der Preis auf 0
+       faellt), rutscht die Auswahl auf das letzte vorhandene - aus 4 Reitern mit Index 3
+       werden 3 Reiter mit Index 2, und das dritte Blatt rendert. *@
+    <Reiterleiste Beschriftung="Bereiche des Termins" Aktiv="@panelIndex" AktivChanged="@(i => panelIndex = i)">
+        <Reiterblatt Text="Stammdaten" OhneFlaeche="true">
+            <TerminFormular Termin="@(termin!)" />
+            @* Direkt unter dem Formular: Dort wird die Mindestbesetzung eingegeben, hier
+               steht ihr das Ist gegenueber. *@
+            <TerminBesetzung TerminId="@Id" />
+        </Reiterblatt>
+        <Reiterblatt Text="@($"Zusagen ({zusageZahlen.Gesamt})")">
+            <TerminZusagen TerminId="@Id" Geaendert="@ZahlenLaden" />
+        </Reiterblatt>
+        <Reiterblatt Text="@($"Dateien ({dateiAnzahl})")">
+            <Dateiliste EntityType="Termin" EntityId="@Id" />
+        </Reiterblatt>
+        @* Der Abrechnungsreiter erscheint, sobald ein Preis GESETZT ist - auch wenn er 0
+           ist. Er haengt am GESPEICHERTEN Preis, nicht am Formularfeld: Das Formular
+           navigiert nach dem Speichern ohnehin in die Liste, und beide Vorgaenge brauchen
+           serverseitig einen gespeicherten Preis. Siehe "Entschiedene Punkte", Punkt 3.
+
+           ABWEICHUNG VON DER VORLAGE, bewusst (Entscheidung des Nutzers vom 2026-09-12):
+           Die Vorlage prueft `preis > 0` und blendet damit bei einem KOSTENLOSEN Auftritt
+           auch den SPIELAUFTRAG aus - obwohl SpielauftraegeService.Create ihn ausdruecklich
+           anlegt ("ein kostenloser Auftritt bekommt trotzdem einen Vertrag"). Nur die
+           RECHNUNG braucht Preis > 0 (RechnungenService.Create prueft falsy). Deshalb
+           haengt der Reiter an `is not null` und der Rechnungsblock darin an `> 0`.
+
+           Verschwindet dieses Blatt, waehrend es aktiv ist, rutscht die Auswahl auf das
+           letzte vorhandene und wirft nicht (Math.Clamp in Reiterleiste.razor.cs). *@
+        @if (termin is { PreisCent: not null })
+        {
+            <Reiterblatt Text="Abrechnung">
+                <Feldgruppe Titel="Spielauftrag">
+                    <TerminSpielauftrag TerminId="@Id" OhneKunde="@(termin is { KundeId: null })" />
+                </Feldgruppe>
+
+                @if (termin is { PreisCent: > 0 })
+                {
+                    <Feldgruppe Titel="Rechnung" Class="mb-0">
+                        <TerminRechnung TerminId="@Id" OhneKunde="@(termin is { KundeId: null })" />
+                    </Feldgruppe>
+                }
+                else
+                {
+                    @* Kein stummes Weglassen: Wer einen kostenlosen Auftritt vor sich hat,
+                       soll lesen koennen, WARUM hier keine Rechnung steht - sonst sucht er
+                       nach einem Knopf, den es nicht gibt. *@
+                    <Feldgruppe Titel="Rechnung" Class="mb-0">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            Dieser Termin ist kostenlos — eine Rechnung ist dafür nicht nötig.
+                        </MudText>
+                    </Feldgruppe>
+                }
+            </Reiterblatt>
+        }
+    </Reiterleiste>
+</Ladezustand>

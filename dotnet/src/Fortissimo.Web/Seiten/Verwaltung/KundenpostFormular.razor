@@ -1,0 +1,36 @@
+@* Versand an den Kunden mit vorbelegtem, aber aenderbarem Text. Gegenstueck zu
+   components/KundenpostDialog.tsx.
+
+   Kundenkorrespondenz ist selten und wichtig - ein "wie telefonisch besprochen" davor
+   kostet nichts und wirkt anders als eine Serienmail. Der Entwurf kommt vom SERVER, damit
+   die Formulierung an einer Stelle liegt und geprueft werden kann.
+
+   **Der Entwurf wird von der SEITE geladen**, die dieses Formular zeigt, und kommt als Parameter herein.
+   Das ist der Grund: Schlaegt das Laden fehl - "Beim Kunden ... ist keine E-Mail-Adresse
+   hinterlegt" -, soll das Formular gar nicht erst erscheinen; die Seite zeigt dann ihren
+   Fehlerzustand. Die Vorlage macht es genauso.
+
+   Ueber FormularSeite, mit SpeichernText="Senden": ein Ausloeser (Knopf oder
+   Eingabetaste), eine Sperre, und `Pflichtfelder` sperrt den Knopf, solange Betreff oder
+   Text leer sind - die Server-DTOs verlangen beides (MinLength 1). *@
+<FormularSeite Fehler="@(() => fehler)" Zurueck="@Zurueck" RueckwegText="Zurück zum Termin" Speichern="@Senden" Model="@this" Class="fs-kundenpost-dialog"
+                SpeichernText="Senden" Pflichtfelder="@(new[] { betreff, text })">
+    <Feldgruppe Titel="Nachricht an den Kunden" Class="mb-0">
+        <div class="mb-3">
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">Empfänger</MudText>
+            <MudText Typo="Typo.body1">@Empfaenger</MudText>
+        </div>
+
+        <MudTextField Variant="Variant.Outlined" @bind-Value="betreff" Label="Betreff" Required="true"
+                      RequiredError="Betreff ist erforderlich" Class="mb-3"
+                      UserAttributes="@(new() { ["name"] = "kundenpost-betreff" })" />
+
+        @* Lines=16 rendert ein <textarea rows="16"> (am 2026-09-11 nachgemessen) - dieselbe
+           Hoehe wie in der Vorlage. *@
+        <MudTextField Variant="Variant.Outlined" @bind-Value="text" Label="Text" Lines="16" Class="mb-2"
+                      UserAttributes="@(new() { ["name"] = "kundenpost-text" })" />
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">Das PDF wird automatisch angehängt.</MudText>
+    </Feldgruppe>
+
+</FormularSeite>

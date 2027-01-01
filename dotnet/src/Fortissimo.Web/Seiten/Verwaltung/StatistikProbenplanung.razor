@@ -1,0 +1,65 @@
+@page "/statistik/probenplanung"
+
+@* Gegenstueck zu app/(verwaltung)/statistik/probenplanung/page.tsx.
+
+   **Keine Eingrenzung nach Zeitraum oder Population** - der Endpunkt ist parameterlos,
+   und die Oberflaeche erfindet dafuer nichts (Entscheidung des Nutzers vom 2026-09-11).
+
+   Die drei Bloecke dieser Seite haben DREI verschiedene Grundgesamtheiten:
+   `JeProbenreihe` zaehlt alle Einzelproben, `AnwesenheitsquoteJeMitglied` nur AKTIVE
+   Mitglieder, `AusbilderVerguetung` nur Mitglieder mit `IstAusbilder` UND einer
+   Probenreihe. Die Vorlage sagt das nirgends, und 4e schreibt bewusst nichts dazu
+   (Nachgereichte Entscheidung 3 vom 2026-09-12: portiert wird, was heute da ist). Der
+   Punkt steht als Kandidat im Oberflaechen-Durchgang nach 4e - wer die
+   Ausbilderverguetung nach diesen Zahlen abrechnet, sollte die Abgrenzung kennen. *@
+
+<PageTitle>Statistik: Proben</PageTitle>
+
+<StatistikKopf Aktiv="probenplanung" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@Stattgefunden(d).ToString()" Beschriftung="Proben stattgefunden" />
+            <Kennzahl Wert="@Ausgefallen(d).ToString()" Beschriftung="ausgefallen"
+                      Hinweis="@Ausfallhinweis(d)" />
+            <Kennzahl Wert="@d.JeProbenreihe.Count.ToString()" Beschriftung="Probenreihen" />
+        </div>
+
+        <div class="fs-diagrammgitter mb-4">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Stattgefundene Proben je Reihe" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Stattgefundene Proben je Reihe</MudText>
+                <BalkenListe Daten="@Stattgefundene(d)" Farbklasse="fs-farbe-gut" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Ausfallquote je Reihe" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Ausfallquote je Reihe</MudText>
+                <BalkenListe Daten="@Ausfallquoten(d)" Einheit="%" Farbklasse="fs-farbe-kritisch" />
+            </Flaeche>
+        </div>
+
+        <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Anwesenheit je Mitglied" })">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Anwesenheit je Mitglied</MudText>
+            <BalkenListe Daten="@Anwesenheit(d)" Einheit="%" />
+        </Flaeche>
+
+        @if (d.AusbilderVerguetung.Count > 0)
+        {
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Ausbilder: Anwesenheit je Jahr" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Ausbilder: Anwesenheit je Jahr</MudText>
+                <div class="d-flex flex-column gap-5">
+                    @foreach (var a in d.AusbilderVerguetung)
+                    {
+                        <div>
+                            <MudText Typo="Typo.subtitle2" HtmlTag="h4" Class="mb-2">@a.Name</MudText>
+                            @* `JahresAnwesendEintrag` heisst sein Zaehlfeld `AnzahlAnwesend`,
+                               NICHT `Anzahl` - anders als `JahresAnzahlEintrag`, mit dem es
+                               sonst zeichengleich waere. *@
+                            <BalkenListe Daten="@JeJahr(a)" />
+                        </div>
+                    }
+                </div>
+            </Flaeche>
+        }
+    }
+</Ladezustand>

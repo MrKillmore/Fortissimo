@@ -1,0 +1,10 @@
+@page "/stammdaten/{KategorieKey}/{Id:int}/bearbeiten"
+
+<PageTitle>@(wert?.Wert ?? "Stammdatenwert")</PageTitle>
+
+<Seitenkopf Titel="@(wert?.Wert ?? "Stammdatenwert")" Untertitel="Stammdaten" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(wert is null)"
+             LeerText="Diesen Wert gibt es nicht.">
+    <StammdatenWertFormular Wert="@wert" KategorieKey="@KategorieKey" />
+</Ladezustand>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <!-- Directory.Build.props laesst nur englische Ressourcen ins Paket; MudBlazor bringt
+         deutsche Texte mit, die wir zeigen wollen. -->
+    <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+    <!-- dotnet.js und blazor.webassembly.js tragen sonst keinen Pruefwert im Namen; ein Browser
+         (iPad), der eine alte Fassung einmal ohne Cache-Control zwischengespeichert hat, nutzt sie
+         tage- bis wochenlang weiter. Mit Pruefwert im Namen ist jede neue Fassung eine neue Adresse. -->
+    <WasmFingerprintDotNetJs>true</WasmFingerprintDotNetJs>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <!-- Sicherheitspin, siehe Directory.Packages.props -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fortissimo.Shared/Fortissimo.Shared.csproj" />
+  </ItemGroup>
+</Project>

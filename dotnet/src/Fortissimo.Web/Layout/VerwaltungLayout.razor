@@ -1,0 +1,80 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Ladeanzeige Anzeige
+
+@* Wie MitgliedLayout traegt auch dieses Layout seine eigene PasswortWache: Wer sein
+   Passwort wechseln muss, kommt nirgendwo anders hin. *@
+<PasswortWache />
+<NeuigkeitenWache />
+
+@* Das Rollengate liegt um das gesamte Layout, nicht nur um @Body - sonst saehe ein
+   Mitglied fuer einen Wimpernschlag die volle Seitenleiste. *@
+<VerwaltungsWache>
+    <MudLayout>
+        <MudAppBar Elevation="1">
+            @* Zwei verschiedene Knoepfe statt eines, und zwar gerendert statt per CSS
+               versteckt (eine Klasse kann ein inline gesetztes display nicht ueberstimmen):
+               Unterhalb von Md faehrt die Leiste als Schublade darueber - dort IST das
+               Burger-Symbol richtig. Ab Md steht sie fest daneben, und der Knopf klappt sie
+               ein; ein Burger waere dort das falsche Zeichen, weil er nichts oeffnet. *@
+            <MudHidden Breakpoint="Breakpoint.MdAndUp">
+                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                               OnClick="@LeisteUmschalten" aria-label="Navigation öffnen" />
+            </MudHidden>
+            <MudHidden Breakpoint="Breakpoint.MdAndUp" Invert="true">
+                <MudIconButton Icon="@(leisteOffen ? Icons.Material.Filled.MenuOpen : Icons.Material.Filled.ChevronRight)"
+                               Color="Color.Inherit" Edge="Edge.Start"
+                               OnClick="@LeisteUmschalten"
+                               aria-label="@(leisteOffen ? "Navigation einklappen" : "Navigation ausklappen")" />
+            </MudHidden>
+
+            @* Das Logo gehoert neben den Knopf, nicht in die Seitenleiste: Es bleibt sichtbar,
+               wenn die Leiste eingeklappt ist. Der Schriftzug daneben bleibt stehen - das
+               Abzeichen allein traegt den Namen nicht.
+
+               Es DREHT sich, solange irgendwo auf der Seite Daten unterwegs sind (Wunsch des
+               Nutzers vom 2026-09-15). Der Zaehler dahinter steht in Bausteine/Ladeanzeige.cs;
+               gemeldet wird er von jedem `Ladezustand`. Die Stelle ist mit Bedacht die
+               Kopfleiste: Sie steht auf jeder Seite an derselben Stelle, waehrend ein
+               Ladehinweis mitten im Inhalt dort auftaucht, wo der Inhalt gerade fehlt. *@
+            <MudImage Src="bilder/fortissimo-48.png" Alt="" Width="32" Height="32"
+                      Class="@(Anzeige.Laeuft ? "mr-3 fs-ladekreisel" : "mr-3")" />
+            <MudText Typo="Typo.h6">@vereinsname</MudText>
+        </MudAppBar>
+
+        @* Auf dem Telefon bedienbar ohne eigene Mechanik: DrawerVariant.Responsive ist
+           MudBlazors eigene Antwort darauf. Oberhalb von Md steht die Leiste fest neben
+           dem Inhalt, unterhalb faehrt sie als Schublade darueber, verdunkelt ihn und
+           schliesst sich nach einer Auswahl wieder. Genau das Verhalten, das die
+           TypeScript-Fassung in lib/nav-zustand.tsx plus globals.css von Hand nachgebaut
+           hat - nur ohne den Nachbau. Der Mini-Zustand (die eingeklappte Symbolleiste der
+           Vorlage) wird bewusst nicht uebernommen: eine Bequemlichkeit fuer breite
+           Schirme, die einen zweiten gespeicherten Zustand kostet.
+
+           ClipMode.Always laesst die obere Leiste ueber der Schublade durchlaufen, damit
+           der Umschaltknopf in jedem Zustand an derselben Stelle sitzt. *@
+        <MudDrawer @bind-Open="leisteOffen" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md"
+                   ClipMode="DrawerClipMode.Always" Elevation="1" Overlay="true" OverlayAutoClose="true">
+            <VerwaltungNavigation />
+            @* Version und Urheberrecht am Fuss der Leiste - unterhalb der Navigation, nicht
+               darin (siehe den Kommentar in Sidebarfuss.razor). *@
+            <Sidebarfuss />
+        </MudDrawer>
+
+        <MudMainContent>
+            @* Volle Restbreite, nicht zentriert: Der Inhalt beginnt links an der Seitenleiste
+               und nimmt, was da ist - auf einem kleinen Schirm wenig, sonst viel. Die
+               fruehere Vorgabe war MaxWidth.Large mit Aussenzentrierung; sie liess auf
+               breiten Schirmen Platz ungenutzt, den die Tabellen mit sechs und mehr Spalten
+               gut gebrauchen koennen. *@
+            <MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
+                @* Sagt jedem `Ladezustand` darunter, dass die Kopfleiste die Drehung schon
+                   zeigt - er laesst sein eigenes Abzeichen dann weg und behaelt nur den Satz.
+                   IsFixed, weil der Wert sich nie aendert: Diese Schale HAT eine Kopfleiste. *@
+                <CascadingValue Name="LadenInKopfleiste" Value="true" IsFixed="true">
+                    @Body
+                </CascadingValue>
+            </MudContainer>
+        </MudMainContent>
+    </MudLayout>
+</VerwaltungsWache>

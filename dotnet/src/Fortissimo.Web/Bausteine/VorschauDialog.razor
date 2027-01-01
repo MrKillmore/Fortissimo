@@ -1,0 +1,84 @@
+@* Zeigt eine Datei ueber der Anwendung an: PDF im eingebauten Betrachter des Browsers,
+   Audio und Video im eingebauten Abspieler. Gegenstueck zu components/PdfFenster.tsx UND
+   components/MedienFenster.tsx - die Vorlage hat zwei Dateien, die sich nur in der
+   Titelzeile, im Herunterladen-Knopf und im Medienelement unterscheiden; Laden,
+   Blob-Adresse, Fehlerfall, Freigeben, Kopfzeile und Schliessen stehen in beiden
+   deckungsgleich. Hier ist es EIN Dialog mit drei Zweigen; zwei Komponenten waeren zwei
+   Orte, an denen das Freigeben vergessen werden kann.
+
+   Die Darstellung uebernimmt der Browser selbst - kein zusaetzliches Paket, und niemand
+   baut eine eigene Anzeige, die hinter dem eingebauten Betrachter zurueckbliebe (die
+   Begruendung steht wortgleich in PdfFenster.tsx). <iframe>, <audio> und <video> sind
+   deshalb rohes HTML: MudBlazor 9.9 hat dafuer kein Gegenstueck, und ein selbstgebauter
+   Abspieler waere ein Rueckschritt. Als "unvermeidbar roh" im Plan benannt. *@
+<MudDialog>
+    <DialogContent>
+        @* `Ladezustand` statt dreier eigener Zweige: Der Baustein IST genau das - Laden,
+           Fehler, Inhalt, mit `role="status"`/`aria-live` am Ladebalken und `role="alert"`
+           am Fehler. Ein Nachbau hier waere "etwas Neues roh, wo ein Baustein existiert",
+           nur eben gegen einen EIGENEN Baustein. Er bringt ausserdem MudBlazors
+           `mud-sr-only` mit, sodass der Ladetext nicht sichtbar neben dem Balken steht.
+           `Leer="false"`: Ein Dialog ohne Inhalt entsteht hier nicht - entweder gibt es
+           eine Adresse oder einen Fehler. *@
+        <Ladezustand Laeuft="@(adresse is null && fehler is null)" Fehler="@fehler" Leer="false">
+            @switch (Art)
+            {
+                case Dateiart.Pdf:
+                    <iframe src="@adresse" title="@Dateiname" class="fs-vorschau-pdf"></iframe>
+                    break;
+                case Dateiart.Audio:
+                    <audio src="@adresse" controls autoplay class="fs-vorschau-audio"></audio>
+                    break;
+                case Dateiart.Video:
+                    <video src="@adresse" controls autoplay class="fs-vorschau-video"></video>
+                    break;
+                @* `<img>` und nicht `<object>` oder `<iframe>`: Eine SVG-Datei kann Skripte
+                   enthalten, die der Browser im `<img>` NICHT ausfuehrt. Wer das hier
+                   umstellt, hebt diesen Schutz auf. `alt` traegt den Dateinamen - ein
+                   leeres `alt` liesse ein Vorleseprogramm das Bild ueberspringen. *@
+                case Dateiart.Bild:
+                    <img src="@adresse" alt="@Dateiname" class="fs-vorschau-bild" />
+                    break;
+                @* `Dateiart.Sonstige` stand bis zur Modulpruefung im Videozweig - eine .docx
+                   bekam ein leeres <video> (gemessen: video=1 iframe=0 audio=0, Befund B8).
+                   Ueber die vier Aufrufstellen ist der Fall heute nicht erreichbar (alle
+                   filtern vorher), aber `ZeigeVorschau` ist eine OEFFENTLICHE
+                   Erweiterungsmethode ohne Waechter: Die naechste Aufrufstelle liefe sonst
+                   in einen stummen schwarzen Rahmen. Lieber ein Satz als ein leerer
+                   Abspieler - der Herunterladen-Knopf daneben bleibt benutzbar. *@
+                default:
+                    <MudText Typo="Typo.body2" Class="my-4 fs-vorschau-sonstige">
+                        Diese Datei lässt sich hier nicht anzeigen. Bitte herunterladen.
+                    </MudText>
+                    break;
+            }
+        </Ladezustand>
+    </DialogContent>
+    <DialogActions>
+        @* Herunterladen steht auch hier: Wer ein PDF im Fenster hat, will es oft gleich
+           behalten, und der Weg zurueck in die Liste waere ein unnoetiger Umweg.
+           **Mehr als die Vorlage**: Dort hat nur `PdfFenster.tsx` diesen Knopf,
+           `MedienFenster.tsx` nur "Schliessen". Hier bekommen ihn alle drei Zweige - und
+           das ist die 4c-Zusage "bis zur Vorschau laedt ein Klick herunter", jetzt neben
+           der Vorschau statt an ihrer Stelle. Als Abweichung gefuehrt. *@
+        @* `adresse is null && fehler is null` heisst: gesperrt nur, SOLANGE geladen wird.
+           Schlaegt das Laden fehl, bleibt der Knopf benutzbar - `Herunterladen()` holt
+           ohnehin einen frischen Abruf und nicht die Blob-Adresse, der zweite Versuch kann
+           also gelingen. Die Vorlage laesst ihn an derselben Stelle stehen
+           (`PdfFenster.tsx:105-121`); ein grauer Knopf am Aussetzer war Befund B10. *@
+        @* Nur wenn ein Zieldatensatz bekannt ist - aus einer Mitgliederliste heraus gibt
+           es keinen, an den die Liste gehoerte. Nach dem Anhaengen bleibt der Knopf
+           stehen, aber gesperrt und umbenannt: Ein zweiter Klick legte dieselbe Datei ein
+           zweites Mal ab, und ein verschwundener Knopf liesse offen, ob es geklappt hat. *@
+        @if (Ziel is not null && Inhalt is not null)
+        {
+            <MudButton OnClick="@Anhaengen"
+                       Disabled="@(haengtAn || angehaengtAls is not null || adresse is null)"
+                       UserAttributes="@(new() { ["name"] = "anhaengen" })">
+                @(angehaengtAls is not null ? "Angehängt" : haengtAn ? "Wird angehängt…" : $"An {Ziel.Bezeichnung} anhängen")
+            </MudButton>
+        }
+        <MudButton OnClick="@Herunterladen" Disabled="@(adresse is null && fehler is null)">Herunterladen</MudButton>
+        <MudButton Color="Color.Primary" OnClick="@Schliessen">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>

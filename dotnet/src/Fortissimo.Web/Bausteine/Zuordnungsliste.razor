@@ -1,0 +1,54 @@
+@typeparam T
+
+@* "Zuordnung anzeigen, einzeln entfernbar" - die kurze Liste unter einer Eingabezeile.
+
+   Keine `Tabelle`, und das ist begruendet: Diese Listen sind kurz (Aemter eines Mitglieds,
+   Erziehungsberechtigte, ausgegebenes Material), es gibt nichts zu sortieren, zu suchen
+   oder zu drucken. Was bis v3.1.35 NICHT begruendet war: dass es dafuer zwei Markups gab -
+   `ul.fs-schlichteliste` an fuenf Stellen, `MudList` an zwei (Befund O-3).
+
+   Die `MudList`-Faelle bleiben vorerst aussen vor: `Dateiliste` hat pro Zeile mehrere
+   Knoepfe und die Chips der Mehrfachverknuepfung, `TerminartFormular` gehoert zur
+   Mindestbesetzung und damit zu Befund O-2, der als schwer eingestuft ist und
+   Termin- und Terminartformular gemeinsam betrifft. *@
+<ul class="fs-schlichteliste @Class">
+    @foreach (var eintrag in Eintraege)
+    {
+        <li class="fs-zuordnung @Zeilenklasse">
+            <span class="flex-grow-1">@Text(eintrag)</span>
+            @Zusatzaktionen?.Invoke(eintrag)
+            @if (Entfernen.HasDelegate)
+            {
+                @* `Color.Error` ist hier keine Warnung, sondern die Ansage, dass der Klick
+                   etwas wegnimmt - dieselbe Farbe wie an jeder anderen Entfernen-Stelle. *@
+                <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="@Gesperrt"
+                           OnClick="@(() => Entfernen.InvokeAsync(eintrag))">@EntfernenText</MudButton>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<T> Eintraege { get; set; } = [];
+
+    /// Was in der Zeile steht.
+    [Parameter, EditorRequired] public Func<T, string> Text { get; set; } = null!;
+
+    /// Der Entfernen-Knopf. Ohne Rueckruf steht keiner da.
+    [Parameter] public EventCallback<T> Entfernen { get; set; }
+
+    /// Die Aufschrift des Entfernen-Knopfs. "Zurückgeben" etwa beim ausgegebenen Material:
+    /// Der Gegenstand verschwindet nicht, er kommt zurueck in den Bestand.
+    [Parameter] public string EntfernenText { get; set; } = "Entfernen";
+
+    /// Sperrt den Entfernen-Knopf, solange eine Aenderung laeuft.
+    [Parameter] public bool Gesperrt { get; set; }
+
+    /// Weitere Knoepfe VOR dem Entfernen, etwa "Bearbeiten".
+    [Parameter] public RenderFragment<T>? Zusatzaktionen { get; set; }
+
+    /// Zusaetzliche Klassen an der Liste (Abstand) und an der Zeile (Testselektoren).
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string? Zeilenklasse { get; set; }
+}

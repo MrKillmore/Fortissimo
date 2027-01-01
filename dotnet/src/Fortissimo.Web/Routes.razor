@@ -1,0 +1,34 @@
+@* Fuehrt zur Anmeldung, sobald die Sitzung mitten im Betrieb endet - der NotAuthorized-
+   Zweig unten greift nur beim Laden einer Seite, nicht bei einer schon gerenderten.
+   Ausserhalb des Routers, damit die Wache jeden Seitenwechsel ueberdauert. *@
+<Abmeldewache />
+
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="route">
+        <AuthorizeRouteView RouteData="@route" DefaultLayout="@typeof(OeffentlichLayout)">
+            @* Zwei Faelle, zwei Antworten (entschieden in Teilplan 4b): Wer nicht angemeldet
+               ist, soll sich anmelden; wer angemeldet ist, aber die Rolle nicht hat, wuerde
+               auf der Anmeldeseite nur ratlos stehen - er ist ja angemeldet. Der Kontextname
+               "zustand" ist noetig, weil "route" weiter oben schon vergeben ist. *@
+            <NotAuthorized Context="zustand">
+                @if (zustand.User.Identity?.IsAuthenticated == true)
+                {
+                    <KeineBerechtigung />
+                }
+                else
+                {
+                    <Umleitung Ziel="/anmelden" />
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <MudProgressLinear Indeterminate="true" />
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="@route" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(OeffentlichLayout)">
+            <MudText Typo="Typo.h5">Diese Seite gibt es nicht.</MudText>
+        </LayoutView>
+    </NotFound>
+</Router>

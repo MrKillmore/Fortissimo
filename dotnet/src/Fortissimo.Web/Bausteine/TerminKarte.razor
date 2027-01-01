@@ -1,0 +1,127 @@
+@* Eine Zusage als Karte. **Kompakt gehalten** (Wunsch des Nutzers vom 2026-09-15: „die
+   zeilenabstaende sind zu hoch - das muss ein kompakteres layout pro termin sein"): Wer
+   am Strassenrand nachsieht, wann Treffpunkt ist, soll drei Termine auf einem Schirm
+   haben statt eineinhalb.
+
+   **Was dabei NICHT angetastet wurde: die Kartenknoepfe.** Ihre 44 px sind der Grund,
+   weshalb die beiden Ortszeilen 48 px hoch bleiben - eine bewusste Entscheidung (Befund
+   L1 der Handpruefung von 4d, Begruendung an Bausteine/Kartenlinks.razor). Genau diese
+   Seite bedient man mit dem Daumen; Platz wird woanders gespart. *@
+<MudCard Elevation="1" Class="mb-3 fs-terminkarte">
+    <MudCardContent>
+        @* Datumsblock (dekorativ, aria-hidden) neben Bezeichnung/Art - das Datum steht
+           daneben nochmal ausgeschrieben (TagesdatumLang), aria-hidden verdoppelt es also
+           nicht fuer Screenreader. *@
+        <div class="d-flex gap-4" style="align-items: flex-start;">
+            <div aria-hidden="true" class="fs-datumsblock">
+                <div class="fs-datumsblock-tag">@Anzeige.Tag(Eintrag.Termin.Datum)</div>
+                <div class="fs-datumsblock-monat">@Anzeige.Monat(Eintrag.Termin.Datum)</div>
+            </div>
+            <div style="flex: 1 1 auto; min-width: 0;">
+                @if (Eintrag.FuerName is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Tertiary" Class="d-block">Für <strong>@Eintrag.FuerName</strong></MudText>
+                }
+                <MudText Typo="Typo.h6">@Eintrag.Termin.Bezeichnung</MudText>
+                @* Art, Datum und Dauer in EINER Zeile. Die Dauer stand vorher als eigener
+                   Absatz weiter unten und kostete dort eine ganze Zeile plus Abstand,
+                   obwohl sie zur Einordnung des Termins gehoert wie die Terminart.
+
+                   `TagesdatumKurz` statt `TagesdatumLang`: "Sa, 19.09.2026" statt
+                   "Samstag, 19.09.2026" - ausgeschrieben passte die Zeile auf 390px nicht
+                   mehr, und der gewonnene Umbruch frass die Ersparnis wieder auf. *@
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @Eintrag.Termin.Terminart · @Anzeige.TagesdatumKurz(Eintrag.Termin.Datum)@(Dauer is null ? "" : $" · {Dauer}")
+                </MudText>
+            </div>
+
+            @* Die Kalenderuebernahme als Symbol oben rechts statt als Textzeile unten
+               (Wunsch des Nutzers vom 2026-09-15). Sie gehoert zum Termin selbst, nicht zu
+               den Antwortknoepfen, und spart als Symbol die letzte volle Zeile der Karte.
+
+               Ein echter MudIconButton und kein MudLink mit tabindex-Nachhilfe: Der Knopf
+               ist von sich aus in der Tab-Reihenfolge und reagiert auf Leertaste und
+               Enter. Der bisherige MudLink ohne Href tat beides nicht (siehe den
+               entfallenen `KalenderTaste`-Behandler).
+
+               Das aria-label traegt den ganzen Satz: Ein Symbol allein sagt einem
+               Vorleseprogramm nichts, und "Kalender" waere zweideutig - es koennte ebenso
+               "Kalender oeffnen" heissen. *@
+            <MudIconButton Icon="@Icons.Material.Filled.EditCalendar" Class="fs-kartenknopf"
+                           OnClick="@(() => OnKalender.InvokeAsync())"
+                           aria-label="In meinen Kalender übernehmen" title="In meinen Kalender übernehmen" />
+        </div>
+
+        @* Ohne eigene Abstandsklassen: Die Zeilen gehoeren zusammen und sind kein eigener
+           Absatz - den Abstand setzt ".fs-mein .mud-card-content > * + *" in app.css an
+           EINER Stelle. Die frueheren "mt-3"/"mt-2" am Markup ueberstimmten diese Regel
+           und machten sie wirkungslos. *@
+        @if (Eintrag.Termin.Treffpunkt is not null)
+        {
+            <div class="d-flex align-center gap-2">
+                <MudText Typo="Typo.body2" Class="flex-grow-1">
+                    <strong>Treffpunkt:</strong> @MitUhrzeit(Eintrag.Termin.Treffpunkt, Eintrag.Termin.TreffpunktUhrzeit)
+                </MudText>
+                <Kartenlinks Ort="@Eintrag.Termin.Treffpunkt" Beschreibung="Treffpunkt" />
+            </div>
+        }
+        @if (Eintrag.Termin.Auftrittsort is not null)
+        {
+            <div class="d-flex align-center gap-2">
+                <MudText Typo="Typo.body2" Class="flex-grow-1">
+                    <strong>Auftrittsort:</strong> @MitUhrzeit(Eintrag.Termin.Auftrittsort, Eintrag.Termin.AuftrittsortUhrzeit)
+                </MudText>
+                <Kartenlinks Ort="@Eintrag.Termin.Auftrittsort" Beschreibung="Auftrittsort" />
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Eintrag.Termin.Ablaufplan))
+        {
+            <MudExpansionPanels Elevation="0" Class="fs-ablaufplan">
+                <MudExpansionPanel Text="Ablaufplan">
+                    @* white-space: pre-wrap erhaelt die Zeilenumbrueche des Ablaufplans. *@
+                    <MudText Typo="Typo.body2" Style="white-space: pre-wrap;">@Eintrag.Termin.Ablaufplan</MudText>
+                </MudExpansionPanel>
+            </MudExpansionPanels>
+        }
+    </MudCardContent>
+
+    <MudCardActions Class="d-flex flex-column align-stretch gap-2 pa-3 pt-0">
+        @* Zustand und Nebenauskunft in EINER Zeile. Der Satz „Die Antwortfrist ist
+           abgelaufen." stand vorher als eigener Absatz unter den Knoepfen - er sagt
+           dasselbe wie das Fehlen der Knoepfe und gehoert deshalb neben den Zustand, wo
+           bei offener Frist die Frist steht. Spart eine Zeile je Karte. *@
+        <div class="d-flex justify-space-between align-baseline flex-wrap gap-2">
+            @* Der Zustand haengt nie allein an der Farbe - der Text steht immer da. *@
+            <MudText Typo="Typo.subtitle2" Color="@StatusFarbe[Eintrag.Status]">@StatusText[Eintrag.Status]</MudText>
+            @if (Eintrag.AntwortMoeglich)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Antwort bis @Anzeige.Tagesdatum(Eintrag.AntwortBis)</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Die Antwortfrist ist abgelaufen.</MudText>
+            }
+        </div>
+
+        @if (Eintrag.AntwortMoeglich)
+        {
+            @* "fs-antwortknoepfe": Gemessen waren diese beiden 37px hoch und verfehlten
+               damit die 44px, die docs/konzept/19 fordert - ein Altbestand, kein Ergebnis
+               der Straffung. Bei GENAU diesen beiden ist die Groesse nicht verhandelbar:
+               Es sind die Knoepfe, um die es auf dieser Seite geht, und gedrueckt werden
+               sie mit dem Daumen am Strassenrand. Die sieben Pixel holt die Karte anderswo
+               mehrfach herein. *@
+            <div class="d-flex gap-3 fs-antwortknoepfe">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@Laeuft"
+                           OnClick="@(() => OnAntwort.InvokeAsync(ZusageStatus.ZUGESAGT))">
+                    Zusagen
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" FullWidth="true" Disabled="@Laeuft"
+                           OnClick="@(() => OnAntwort.InvokeAsync(ZusageStatus.ABGESAGT))">
+                    Absagen
+                </MudButton>
+            </div>
+        }
+    </MudCardActions>
+</MudCard>

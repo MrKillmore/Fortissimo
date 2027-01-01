@@ -1,0 +1,115 @@
+@page "/statistik/mitglieder"
+
+@* Gegenstueck zu app/(verwaltung)/statistik/mitglieder/page.tsx.
+
+   **Keine Eingrenzung nach Zeitraum oder Population** - der Endpunkt ist parameterlos,
+   und die Oberflaeche erfindet dafuer nichts (Entscheidung des Nutzers vom 2026-09-11). *@
+
+<PageTitle>Statistik: Mitglieder</PageTitle>
+
+<StatistikKopf Aktiv="mitglieder" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="false">
+    @if (daten is { } d)
+    {
+        <div class="fs-kennzahlen mb-6">
+            <Kennzahl Wert="@d.Gesamtanzahl.ToString()" Beschriftung="Mitglieder" />
+            <Kennzahl Wert="@Zugehoerigkeit(d)" Beschriftung="Zugehörigkeit im Schnitt"
+                      Hinweis="nur Mitglieder mit Eintrittsdatum" />
+            <Kennzahl Wert="@d.RegisterVerteilung.Count.ToString()" Beschriftung="belegte Register" />
+        </div>
+
+        @if (d.MitgliederEntwicklung.Count > 0)
+        {
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Entwicklung des Bestands" })">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Entwicklung des Bestands</MudText>
+                <Verlauf Punkte="@Nettobestand(d)" />
+                <div class="fs-diagrammgitter mt-4">
+                    <div>
+                        <MudText Typo="Typo.subtitle2" HtmlTag="h4" Class="mb-2">Eintritte je Jahr</MudText>
+                        <BalkenListe Daten="@Eintritte(d)" Farbklasse="fs-farbe-gut" />
+                    </div>
+                    <div>
+                        <MudText Typo="Typo.subtitle2" HtmlTag="h4" Class="mb-2">Austritte je Jahr</MudText>
+                        <BalkenListe Daten="@Austritte(d)" Farbklasse="fs-farbe-kritisch" />
+                    </div>
+                </div>
+            </Flaeche>
+        }
+
+        @* data-diagramm traegt die Ueberschrift als Auszeichnung an der Kachel selbst -
+           dieselbe Ueberlegung wie data-kennzahl an Kennzahl.razor (Befund B2 der
+           Nachpruefung von 4c: Ohne den Haken konnte ein Test nur pruefen, dass IRGENDWO
+           eine Balkenzeile steht; die Datenreihen liessen sich rotieren, ohne dass ein
+           einziger Test rot wurde). *@
+        <div class="fs-diagrammgitter mb-4">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Mitgliedsstatus" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Mitgliedsstatus</MudText>
+                <Ring Daten="@Diagrammrechnung.Aus(d.MitgliedsstatusVerteilung)" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Geschlecht" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Geschlecht</MudText>
+                <Ring Daten="@Diagrammrechnung.Aus(d.Geschlechterverteilung)" />
+            </Flaeche>
+        </div>
+
+        <div class="fs-diagrammgitter mb-4">
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Register und Stimmlage" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Register und Stimmlage</MudText>
+                <BalkenListe Daten="@Diagrammrechnung.Aus(d.RegisterVerteilung)" />
+            </Flaeche>
+            <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Altersstruktur" })" Abstand="false">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3" Class="mb-3">Altersstruktur</MudText>
+                <BalkenListe Daten="@Diagrammrechnung.Aus(d.Altersstruktur)" Farbklasse="fs-farbe-gut" />
+            </Flaeche>
+        </div>
+
+        @* **Eine Verteilung JE VORTRAGSART, nicht eine ueber alles.** Ein Mitglied spielt
+           im Marsch Floete und im Konzert Marimba - in der frueheren Gesamtverteilung
+           zaehlte es zweimal, und die Balken summierten sich auf ein Vielfaches der
+           Mitgliederzahl. Je Vortragsart geht das nicht: Dort hat jeder hoechstens eine
+           Zuordnung, die Summe ist genau die Mitgliederzahl. Deshalb steht sie auch als
+           Gegenprobe neben der Ueberschrift. *@
+        <div class="fs-diagrammgitter mb-4">
+            @foreach (var art in d.InstrumenteJeVortragsart)
+            {
+                <Flaeche UserAttributes="@(new() { ["data-diagramm"] = $"Instrumente: {art.Vortragsart}" })" Abstand="false">
+                    <div class="d-flex justify-space-between align-center gap-2 mb-3">
+                        <MudText Typo="Typo.subtitle2" HtmlTag="h3">Instrumente: @art.Vortragsart</MudText>
+                        <MudText Typo="Typo.caption" Class="fs-balken-zahl">
+                            @art.Verteilung.Sum(e => e.Anzahl) Mitglieder
+                        </MudText>
+                    </div>
+                    <BalkenListe Daten="@Diagrammrechnung.Aus(art.Verteilung)" />
+                </Flaeche>
+            }
+        </div>
+
+        @* Fuer Sammelbestellungen beim Ausstatter: wie viele Stueck je Groesse. Mitglieder
+           ohne hinterlegte Groesse fehlen hier bewusst - sie waeren als Bestellposten
+           unbrauchbar (Kommentar der Vorlage). Deshalb steht die Zahl "mit Angabe" daneben. *@
+        @if (d.JackengroessenVerteilung.Count > 0 || d.HosengroessenVerteilung.Count > 0)
+        {
+            <div class="fs-diagrammgitter">
+                <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Jackengrößen" })" Abstand="false">
+                    <div class="d-flex justify-space-between align-center gap-2 mb-3">
+                        <MudText Typo="Typo.subtitle2" HtmlTag="h3">Jackengrößen</MudText>
+                        <MudText Typo="Typo.caption" Class="fs-balken-zahl">
+                            @d.JackengroessenVerteilung.Sum(e => e.Anzahl) mit Angabe
+                        </MudText>
+                    </div>
+                    <BalkenListe Daten="@Diagrammrechnung.Aus(d.JackengroessenVerteilung)" />
+                </Flaeche>
+                <Flaeche UserAttributes="@(new() { ["data-diagramm"] = "Hosengrößen" })" Abstand="false">
+                    <div class="d-flex justify-space-between align-center gap-2 mb-3">
+                        <MudText Typo="Typo.subtitle2" HtmlTag="h3">Hosengrößen</MudText>
+                        <MudText Typo="Typo.caption" Class="fs-balken-zahl">
+                            @d.HosengroessenVerteilung.Sum(e => e.Anzahl) mit Angabe
+                        </MudText>
+                    </div>
+                    <BalkenListe Daten="@Diagrammrechnung.Aus(d.HosengroessenVerteilung)" Farbklasse="fs-farbe-gut" />
+                </Flaeche>
+            </div>
+        }
+    }
+</Ladezustand>

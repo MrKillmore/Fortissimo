@@ -1,0 +1,52 @@
+@* Gilt fuer jede .razor-Datei in diesem Ordner, auch kuenftige - ohne dass jede einzelne
+   Seite selbst an "@layout VerwaltungLayout" denken muss (Lehre 5 aus Plan 3: dort war
+   das Layout eine Zeit lang nirgends verdrahtet, ohne dass es auffiel). Vorbild:
+   Seiten/Mein/_Imports.razor.
+
+   Die beiden using-Zeilen sind nicht schmueckend: Die Wurzel-_Imports.razor fuehrt
+   Fortissimo.Shared und Fortissimo.Shared.Mein, aber nicht Fortissimo.Shared.Protokoll -
+   ohne die erste Zeile findet Protokoll.razor sein eigenes DTO nicht (CS0246 im
+   generierten Code, nicht in der Datei). Die zweite macht Geschwisterkomponenten dieses
+   Ordners (ProtokollDetail) ohne Namensraumpraefix erreichbar.
+
+   WICHTIG 1 der Abschlusspruefung von Teilplan 4a: "@attribute [Authorize]" steht seit
+   dieser Pruefung hier und nicht mehr an jeder einzelnen Seite. Vorher trug nur Protokoll
+   es von Hand - fehlte es an einer kuenftigen Seite, liesse VerwaltungsWache den
+   Nichtangemeldeten durch (siehe deren eigene Begruendung), AuthorizeRouteView griffe gar
+   nicht erst, und ein Abgemeldeter saehe Kopfleiste und Seitenrumpf gerendert, bis die API
+   mit 401 antwortet - unbemerkt, weil die Seite optisch normal aussaehe. Von hier aus gilt
+   das Attribut fuer jede Seite dieses Ordners und seiner Unterordner, genau wie "@layout"
+   oben; RoutesTests.Protokoll_leitet_ohne_Anmeldung_auf_Anmelden_um und
+   VerwaltungAutorisierungTests halten das fest, End-zu-Ende und strukturell.
+
+   Kein "[Authorize(Roles = ...)]" HIER: Das schlichte [Authorize] gilt fuer den ganzen
+   Ordner und bleibt die Mindestanforderung (angemeldet). Bis Teilplan 4b, Aufgabe 3, waere
+   eine zusaetzliche Rollenangabe auf einer einzelnen Seite unbrauchbar gewesen, weil
+   Routes.razor den NotAuthorized-Zweig bedingungslos auf /anmelden umleitete - eine
+   angemeldete Verwaltungskraft ohne die verlangte Rolle waere ratlos auf der Anmeldeseite
+   gelandet. Seit Aufgabe 3 unterscheidet Routes.razor "nicht angemeldet" (weiter zur
+   Anmeldung) von "angemeldet, aber nicht berechtigt" (Bausteine/KeineBerechtigung.razor mit
+   Rueckweg); seitdem tragen einzelne Seiten zusaetzlich zu diesem [Authorize] ihre eigene
+   Rollenangabe, wenn sie eine brauchen - Protokoll seit derselben Aufgabe, siehe dort.
+   AuthorizeAttribute erlaubt Mehrfachvergabe (AllowMultiple); beide Attribute werden
+   UND-verknuepft, keines ersetzt das andere. *@
+@using Fortissimo.Shared.Ausruestungsgegenstaende
+@using Fortissimo.Shared.Erziehungsberechtigungen
+@using Fortissimo.Shared.Instrumententypen
+@using Fortissimo.Shared.Instrumentenzuordnungen
+@using Fortissimo.Shared.Kunden
+@using Fortissimo.Shared.Mitglieder
+@using Fortissimo.Shared.Musikstuecke
+@using Fortissimo.Shared.Nachrichten
+@using Fortissimo.Shared.Probenreihen
+@using Fortissimo.Shared.Protokoll
+@using Fortissimo.Shared.Stammdaten
+@using Fortissimo.Shared.Statistik
+@using Fortissimo.Shared.Terminarten
+@using Fortissimo.Shared.Termine
+@using Fortissimo.Shared.Users
+@using Fortissimo.Shared.Vereinsdaten
+@using Fortissimo.Shared.Zusagen
+@using Fortissimo.Web.Seiten.Verwaltung
+@attribute [Authorize]
+@layout VerwaltungLayout

@@ -1,0 +1,16 @@
+﻿@page "/terminarten/{Id:int}/bearbeiten"
+
+<PageTitle>@(art?.Wert ?? "Terminart")</PageTitle>
+
+<Seitenkopf Titel="@(art?.Wert ?? "Terminart")" Untertitel="Terminarten" />
+
+<Ladezustand Laeuft="@laeuft" Fehler="@fehler" Leer="@(art is null)"
+             LeerText="Diese Terminart gibt es nicht.">
+    <TerminartFormular Art="@art" Instrumententypen="@instrumententypen" Vortragsarten="@vortragsarten" />
+
+    <Flaeche>
+        <Feldgruppe Titel="Dateianhänge" Class="mb-0">
+            <Dateiliste EntityType="Terminart" EntityId="@Id" />
+        </Feldgruppe>
+    </Flaeche>
+</Ladezustand>

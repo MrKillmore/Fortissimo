@@ -1,0 +1,54 @@
+@* Auswahl eines Fremdschluessels (Instrumententyp, Ausruestungstyp, Mitglied). Gegenstueck
+   zu LookupSelect.tsx: ein Feld mit Freitextsuche statt einer langen Klappliste - bei ueber
+   hundert Mitgliedern ist Scrollen keine Bedienung.
+
+   MudAutocomplete statt MudSelect, weil MudSelect keine Suche kennt ("Material wie es
+   kommt" heisst: die passende Materialkomponente nehmen, nicht die naechstbeste). *@
+@* `MaxItems="null"` am Feld ist kein Beiwerk: OHNE diese Angabe zeigt MudAutocomplete
+   hoechstens ZEHN Eintraege - sein Standardwert. Die Suchfunktion liefert laengst alle, sie
+   wurden nur nicht angezeigt, und zwar ohne jeden Hinweis darauf, dass da mehr ist. Bei
+   Instrumententypen faellt das nie auf, bei 59 aktiven Mitgliedern sofort (Befund des
+   Nutzers vom 2026-09-18: "ich bekomme eine Handvoll Mitglieder angezeigt"). `null` heisst:
+   alle, die zum Suchtext passen; bedienbar bleibt die Liste durch die Freitextsuche daneben.
+
+   Der Hinweis steht HIER und nicht zwischen den Attributen - ein Razor-Kommentar an einer
+   Attributposition bricht den Build mit MUD0002, wie der Title-Merker weiter unten. *@
+@* Der Sprungknopf steht neben dem Feld, nicht darin: Ein Verweis im Adornment von
+   MudAutocomplete laege im Klickbereich des Feldes und oeffnete beim Antippen die
+   Klappliste mit. Gegenstueck zu `zielHref` in LookupSelect.tsx. *@
+@* `flex-grow-1` gehoert an den Umschlag, nicht an das Feld darin: MudBlazor gibt
+   `.mud-select` selbst ein `flex-grow: 1`, das Feld wuchs vor diesem Umschlag also von
+   allein. Der Umschlag bemisst sich sonst nach seinem Inhalt, und in einer Flexzeile
+   (Dateiliste, Erziehungsberechtigte, Instrumentenzuordnungen) schrumpfte das Auswahlfeld
+   dadurch auf seine Eigenbreite. Am Feld war die Klasse wirkungslos - sie landet dort auf
+   dem inneren `div.mud-input-control`, dessen Elternelement `display: block` ist.
+   Ausserhalb eines Flex-Kontexts ist sie folgenlos, die gestapelten Formulare bleiben
+   also unberuehrt. Gegenstueck zu `flex: 1` in LookupSelect.tsx. *@
+@* `align-start` im Formular, `align-center` in der Leiste: Dort sitzt das Feld auf der
+   Mittellinie der Knoepfe daneben, im Formular oben an der Zeile. *@
+<div class="@(InLeiste ? "d-flex align-center gap-2" : "d-flex align-start gap-2 flex-grow-1")" style="@Umschlagstil">
+    @* In der Leiste Platzhalter statt Label, kein Abstand nach unten und die Leistenhoehe -
+       Begruendung an `InLeiste`. Das aria-label traegt dabei den Namen weiter. *@
+    <MudAutocomplete Variant="Variant.Outlined" T="Auswahleintrag" @ref="feld" Value="@Gewaehlt" ValueChanged="@Waehle"
+                     SearchFunc="@Suche" ToStringFunc="@(e => e?.Text ?? "")"
+                     Label="@(InLeiste ? null : Label)" Placeholder="@(InLeiste ? Label : null)"
+                     Required="@Pflicht" RequiredError="@($"{Label} ist erforderlich")"
+                     Error="@Fehlt" ErrorText="@(Fehlt ? $"{Label} ist erforderlich" : null)"
+                     Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" Disabled="@Gesperrt"
+                     MaxItems="null"
+                     Dense="true" Margin="Margin.Dense" Class="@(InLeiste ? "fs-leistenfeld" : "mb-3")"
+                     UserAttributes="@(InLeiste
+                         ? new() { ["name"] = Name, ["aria-label"] = Label }
+                         : new() { ["name"] = Name })" />
+    @if (ZielFuer is not null && Wert is { } id)
+    {
+        @* Href statt OnClick: Lehre 4 aus Plan 3 - nur damit ist der Knopf per Tabulator
+           erreichbar. Target="_blank", weil das offene Formular sonst verloren ginge
+           (wortgleiche Begruendung wie in LookupSelect.tsx). *@
+        @* `title` klein geschrieben: Der MudBlazor-Analysator laesst an MudIconButton nur das
+           HTML-Attribut zu, `Title="…"` bricht den Build mit MUD0002. *@
+        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Href="@ZielFuer(id)" Target="_blank"
+                       aria-label="@($"{Gewaehlt?.Text ?? Label} in neuem Tab öffnen")"
+                       title="@($"{Gewaehlt?.Text ?? Label} öffnen")" Class="mt-2" />
+    }
+</div>

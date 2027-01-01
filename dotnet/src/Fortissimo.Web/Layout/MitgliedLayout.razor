@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+
+<PasswortWache />
+<NeuigkeitenWache />
+
+<MudLayout>
+    <MudMainContent>
+        @* Platz unten fuer die Leiste plus den Sicherheitsbereich moderner Telefone.
+
+           **"px-4 pt-4" und NICHT "pa-4".** Der Abstand nach unten kommt aus `.fs-mein`
+           in app.css und muss dort auch ankommen - `pa-4` ist bei MudBlazor
+           `padding: 16px !important` und haette ihn ueberschrieben.
+
+           Hier stand bis zum 2026-09-15 `Class="pa-4"` samt einem
+           `Style="padding-bottom: calc(72px + ...)"`. Der Inline-Style war vom ersten Tag
+           an wirkungslos: Ein `!important` in einer Klasse schlaegt einen gewoehnlichen
+           Inline-Style. Gemessen kamen 16px an statt 72 - die Leiste verdeckte damit die
+           unterste Bedienzeile jeder Seite, auf dem Profil den Abmelden-Knopf. *@
+        <MudContainer MaxWidth="MaxWidth.Small" Class="px-4 pt-4 fs-mein">
+            @* Die Terminseite zieht damit nach einer Antwort das Abzeichen nach. Ohne
+               diesen Anbieter bliebe ihr [CascadingParameter] still null, und das
+               Abzeichen zeigte nach jeder Zusage einen veralteten Stand. *@
+            <CascadingValue Value="@AbzeichenNeu" IsFixed="true">
+                @Body
+            </CascadingValue>
+        </MudContainer>
+    </MudMainContent>
+
+    @* WICHTIG 8 der Abschlusspruefung: ein <nav> mit aria-label statt eines blossen <div> -
+       die untere Reiterleiste ist die Hauptnavigation der Anwendung und braucht dafuer einen
+       Orientierungspunkt fuer Vorleseprogramme. *@
+    <nav class="fs-tableiste" aria-label="Hauptnavigation">
+        @foreach (var reiter in SichtbareReiter)
+        {
+            <MudNavLink Href="@reiter.Ziel" Icon="@reiter.Symbol" Match="NavLinkMatch.Prefix" Class="fs-reiter">
+                @if (reiter.Ziel == "/mein/termine" && OffeneZusagen > 0)
+                {
+                    <MudBadge Content="@OffeneZusagen" Color="Color.Primary" Overlap="true">@reiter.Text</MudBadge>
+                }
+                else
+                {
+                    @reiter.Text
+                }
+            </MudNavLink>
+        }
+    </nav>
+</MudLayout>
