@@ -370,7 +370,7 @@ public sealed partial class Demobestand
     /// Spielauftraege und Rechnungen fuer einen Teil der bezahlten Termine - **ohne PDF**.
     ///
     /// Die Dokumente entstehen sonst beim Erzeugen aus der Anwendung heraus und landen im
-    /// Objektspeicher; ein Generator, der Dateien in MinIO schreibt, braeuchte dessen
+    /// Objektspeicher; ein Generator, der Dateien in die Ablage schreibt, braeuchte deren
     /// Zugangsdaten und haette einen zweiten Weg dorthin. In der Demo lassen sich die
     /// Dokumente an jedem Termin mit einem Klick erzeugen - das IST der vorzufuehrende Weg.
     private async Task LegeAbrechnungAn(CancellationToken abbruch)

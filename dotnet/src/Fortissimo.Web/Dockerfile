@@ -1,4 +1,5 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Die Ausgabe ist unabhängig von der Prozessorart, deshalb baut das SDK immer nativ.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /quelle
 COPY dotnet/global.json dotnet/Directory.Build.props dotnet/Directory.Packages.props ./
 COPY dotnet/src/Fortissimo.Shared/ src/Fortissimo.Shared/
@@ -13,4 +14,7 @@ COPY dotnet/src/Fortissimo.Web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY LICENSE LICENSE-EXCEPTION.md /usr/share/licenses/fortissimo/
 COPY licenses /usr/share/licenses/fortissimo/licenses
 COPY --from=build /lizenzen /usr/share/licenses/fortissimo/licenses/pakete
+# Dateirechte kommen aus dem Build-Kontext; der Webserver liest als eigener Benutzer.
+RUN chmod -R a+rX /usr/share/nginx/html
 EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1

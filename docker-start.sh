@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # docker-start.sh — baut und startet den kompletten Fortissimo-Docker-Stack
-# (PostgreSQL, MinIO, Reverse-Proxy, .NET-Backend, Blazor-Oberflaeche).
+# (PostgreSQL, Reverse-Proxy, .NET-Backend, Blazor-Oberflaeche).
 #
 # Verwendung:
 #   ./docker-start.sh            # baut (falls nötig) und startet den Stack
@@ -62,9 +62,9 @@ if [ "$FORCE_BUILD" = true ]; then
 fi
 
 if [ "$DEV_PROFIL" = true ]; then
-  echo "Starte den Stack (db, minio, proxy, backend, web, mailpit) ..."
+  echo "Starte den Stack (db, proxy, backend, web, mailpit) ..."
 else
-  echo "Starte den Stack (db, minio, proxy, backend, web) ..."
+  echo "Starte den Stack (db, proxy, backend, web) ..."
 fi
 # --remove-orphans: der Dienst heisst seit v2.0.0 "web" statt "frontend"; ohne die
 # Option bliebe der alte Container aus einer frueheren Fassung weiterlaufen.

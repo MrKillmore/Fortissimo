@@ -23,7 +23,7 @@ namespace Fortissimo.Api.Termine;
 /// an anderen Datensätzen hängen, bleiben dort erhalten; nur die Verknüpfung zu diesem Termin entfällt.
 /// </para>
 /// <para>
-/// Alle Datenbankschritte laufen in einer Transaktion. Die Ablage (MinIO) kennt sie nicht und wird deshalb erst
+/// Alle Datenbankschritte laufen in einer Transaktion. Die Dateiablage kennt sie nicht und wird deshalb erst
 /// danach angefasst: Der schlimmste Fall ist eine unsichtbare Datei in der Ablage, nie ein halb gelöschter Termin.
 /// </para>
 /// </remarks>

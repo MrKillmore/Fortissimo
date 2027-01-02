@@ -1,0 +1,86 @@
+# Fortissimo aus den fertigen Images, ohne selbst zu bauen. Anleitung: README.md in diesem Ordner.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+name: fortissimo
+
+services:
+  db:
+    <<: *logging
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fortissimo
+      POSTGRES_USER: fortissimo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?in .env setzen}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fortissimo -d fortissimo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    <<: *logging
+    image: tuedel/fortissimo-api:${FORTISSIMO_VERSION:-4}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://fortissimo:${POSTGRES_PASSWORD}@db:5432/fortissimo
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?in .env setzen}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?in .env setzen}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?in .env setzen}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?in .env setzen}
+      TZ: Europe/Berlin
+      VEREINSNAME: ${VEREINSNAME:-Fortissimo}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-100}
+      APP_BASIS_URL: ${APP_BASIS_URL:-http://localhost}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORT: ${SMTP_PASSWORT:-}
+      MAIL_ABSENDER: ${MAIL_ABSENDER:-noreply@fortissimo.local}
+      MAIL_MODUS: ${MAIL_MODUS:-normal}
+      MAIL_UMLEITUNG_AN: ${MAIL_UMLEITUNG_AN:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    volumes:
+      - dateien:/data/dateien
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *logging
+    image: tuedel/fortissimo-web:${FORTISSIMO_VERSION:-4}
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  proxy:
+    <<: *logging
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    environment:
+      # ":80" = nur HTTP; ein Domainname = HTTPS mit Zertifikat von Let's Encrypt.
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+
+volumes:
+  db-data:
+  dateien:
+  caddy-data:
+  caddy-config:

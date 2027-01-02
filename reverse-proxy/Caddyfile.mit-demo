@@ -14,7 +14,7 @@
 	# Sicherheitsheader wie im Caddyfile (V-03, V-04) - nur fuer die echte Instanz; das
 	# Demosystem setzt seine eigenen.
 	header {
-		Content-Security-Policy "frame-ancestors 'none'"
+		Content-Security-Policy "frame-ancestors 'self'"
 		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 		X-Content-Type-Options "nosniff"
 		Strict-Transport-Security "max-age=86400"

@@ -99,12 +99,8 @@ builder.Services.AddSingleton<PushKonfiguration>();
 builder.Services.AddHttpClient<IPush, PushDienst>();
 if (!builder.Environment.IsEnvironment("Test"))
 {
-    // MinioStorage baut im Konstruktor bereits eine Verbindung auf und legt im
-    // Hosted-Service den Bucket an - im Testhost gibt es kein MinIO dafuer
-    // (Fakes.Einhaengen ersetzt IStorage dort durch SpeicherFake).
-    builder.Services.AddSingleton<MinioStorage>();
-    builder.Services.AddSingleton<IStorage>(sp => sp.GetRequiredService<MinioStorage>());
-    builder.Services.AddHostedService(sp => sp.GetRequiredService<MinioStorage>());
+    // Im Testhost ersetzt Fakes.Einhaengen die Ablage durch SpeicherFake.
+    builder.Services.AddSingleton<IStorage>(sp => new DateiStorage(sp.GetRequiredService<Konfiguration>().DateienPfad));
 }
 builder.Services.AddZeitplanAufgabe<ProtokollBereinigung>();
 // Taeglicher Erinnerungslauf (0 7 * * * Europe/Berlin).
@@ -149,6 +145,9 @@ app.MapControllers();
 // ueberspringt damit jeden Pfad, dessen letztes Segment einen Punkt enthaelt - "{*pfad}"
 // faengt wirklich alles.
 app.MapFallback("{*pfad}", ctx => FehlerMiddleware.Schreibe(ctx, 404, $"Cannot {ctx.Request.Method} {ctx.Request.Path}", "Not Found"));
+
+// Vor allem anderen: Ohne Schreibrecht ließe sich lesen, aber nichts mehr hochladen.
+if (app.Services.GetService<IStorage>() is DateiStorage ablage) ablage.PruefeSchreibrecht();
 
 using (var scope = app.Services.CreateScope())
 {

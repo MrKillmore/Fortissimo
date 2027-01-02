@@ -7,13 +7,16 @@ Statistiken. Oberfläche und Dokumente sind deutsch.
 
 ## Technik
 
-ASP.NET Core (.NET 10), Blazor WebAssembly mit MudBlazor, PostgreSQL, MinIO als
+ASP.NET Core (.NET 10), Blazor WebAssembly mit MudBlazor, PostgreSQL, ein Volume als
 Dateiablage, Caddy als Reverse-Proxy. Alles läuft mit Docker Compose.
 
-MinIO kommt als Image von `ghcr.io/coollabsio/minio`, einem Nachbau aus dem
-MinIO-Quelltext, weil MinIO selbst keine Images mehr bereitstellt.
+Die Dateianhänge liegen in einem Docker-Volume.
 
-## Ausprobieren
+## Betreiben
+
+Mit fertigen Docker-Images, ohne selbst zu bauen: [docker/README.md](docker/README.md).
+
+## Aus dem Quellcode ausprobieren
 
 ```bash
 cp .env.example .env

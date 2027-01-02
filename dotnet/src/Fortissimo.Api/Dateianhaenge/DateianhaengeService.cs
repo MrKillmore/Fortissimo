@@ -65,7 +65,7 @@ public sealed class DateianhaengeService(DateianhaengeRepository repository, ISt
         if (laenge > konfig.MaxUploadBytes)
             throw HttpFehler.ZuGross($"Datei ist zu groß (maximal {konfig.MaxUploadMb} MB)");
 
-        var storageKey = $"{Guid.NewGuid()}-{dateiname}";
+        var storageKey = DateiSchluessel.Erzeuge(dateiname);
         await storage.Upload(storageKey, inhalt, laenge, mimeType);
 
         var eintrag = new Dateianhang
@@ -112,7 +112,7 @@ public sealed class DateianhaengeService(DateianhaengeRepository repository, ISt
         // Dateizeile stehen blieben; schlug erst `repository.Delete` fehl, zeigte eine
         // Dateizeile auf ein Objekt, das es in der Ablage nicht mehr gab (Befund D-8).
         //
-        // Der Griff in die Ablage steht ABSICHTLICH ausserhalb: MinIO kennt diese
+        // Der Griff in die Ablage steht ABSICHTLICH ausserhalb: Die Ablage kennt diese
         // Transaktion nicht und kann nicht zurueckgerollt werden. Er kommt deshalb zuletzt,
         // wenn in der Datenbank schon alles steht - dann ist der schlimmste Fall eine Datei,
         // die in der Ablage liegt und die niemand mehr sieht. Das ist Platz, kein halber

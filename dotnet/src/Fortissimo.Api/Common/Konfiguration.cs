@@ -14,12 +14,8 @@ public sealed class Konfiguration
     public string SeedAdminEmail { get; }
     public string SeedAdminPassword { get; }
     public int Port { get; }
-    public string MinioEndpoint { get; }
-    public int MinioPort { get; }
-    public bool MinioUseSsl { get; }
-    public string MinioAccessKey { get; }
-    public string MinioSecretKey { get; }
-    public string MinioBucket { get; }
+    /// <summary>Gets the folder that holds the attachments.</summary>
+    public string DateienPfad { get; }
     public int MaxUploadMb { get; }
 
     /// `MaxUploadMb` in Byte, an einer Stelle berechnet, damit Kestrel, FormOptions und
@@ -58,12 +54,7 @@ public sealed class Konfiguration
         SeedAdminEmail = c["SEED_ADMIN_EMAIL"] ?? "admin@fortissimo.local";
         SeedAdminPassword = c["SEED_ADMIN_PASSWORD"] ?? "change-me-please";
         Port = Ganzzahl(c, "PORT", 3001);
-        MinioEndpoint = c["MINIO_ENDPOINT"] ?? "localhost";
-        MinioPort = Ganzzahl(c, "MINIO_PORT", 9000);
-        MinioUseSsl = c["MINIO_USE_SSL"] == "true";
-        MinioAccessKey = c["MINIO_ACCESS_KEY"] ?? "";
-        MinioSecretKey = c["MINIO_SECRET_KEY"] ?? "";
-        MinioBucket = c["MINIO_BUCKET"] ?? "dateianhaenge";
+        DateienPfad = c["DATEIEN_PFAD"] is { Length: > 0 } pfad ? pfad : "/data/dateien";
         MaxUploadMb = Ganzzahl(c, "MAX_UPLOAD_MB", 25);
         Vereinsname = c["VEREINSNAME"] ?? "Fortissimo";
         SmtpHost = c["SMTP_HOST"] ?? "mailpit";

@@ -23,7 +23,7 @@ public sealed class SpeicherFake : IStorage
 {
     public Dictionary<string, (byte[] Inhalt, string MimeType)> Objekte { get; } = [];
     public async Task Upload(string key, Stream inhalt, long laenge, string mimeType) { using var ms = new MemoryStream(); await inhalt.CopyToAsync(ms); Objekte[key] = (ms.ToArray(), mimeType); }
-    public Task Lade(string key, Stream ziel) { var inhalt = Objekte[key].Inhalt; return ziel.WriteAsync(inhalt, 0, inhalt.Length); }
+    public Task Lade(string key, Stream ziel) { if (!Objekte.ContainsKey(key)) throw new FileNotFoundException(key); var inhalt = Objekte[key].Inhalt; return ziel.WriteAsync(inhalt, 0, inhalt.Length); }
     public Task Loesche(string key) { Objekte.Remove(key); return Task.CompletedTask; }
 }
 
@@ -38,7 +38,7 @@ public sealed class PushFake : IPush
 }
 
 /// Haengt Fake-Implementierungen fuer Aussenwelt-Dienste ein (Mail, Storage, Push), damit
-/// Tests weder SMTP/Mailpit noch MinIO noch einen echten Push-Dienst brauchen.
+/// Tests weder SMTP/Mailpit noch ein Dateiverzeichnis noch einen echten Push-Dienst brauchen.
 ///
 /// Je Fabrik eine eigene Instanz, nicht prozessweit: Eine Testklasse leert eine dieser
 /// Listen unmittelbar vor ihrer Pruefung. Solange nichts parallel laeuft, ist das sicher -
@@ -52,8 +52,8 @@ public sealed class Fakes
 
     /// `pushEcht`: Der Push-Controller-Test prueft gegen den echten `PushDienst`
     /// (DB + Fake-HttpClient), nicht gegen `PushFake` - dafuer bleibt `IPush` unangetastet,
-    /// wenn der Aufrufer hier `true` uebergibt. `MinioStorage` bleibt in Tests ohnehin
-    /// aussen vor (Program.cs registriert ihn nur ausserhalb der Testumgebung).
+    /// wenn der Aufrufer hier `true` uebergibt. Die echte Ablage bleibt in Tests ohnehin
+    /// aussen vor (Program.cs registriert sie nur ausserhalb der Testumgebung).
     ///
     /// `mailEcht` ist dasselbe fuer die Post, und es gibt genau einen Grund dafuer:
     /// `MailVersandVerdrahtungTests` prueft, dass `IMailVersand` wirklich die `MailWeiche`

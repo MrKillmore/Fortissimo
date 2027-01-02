@@ -8,10 +8,12 @@
 # docker-compose.prod.yml (Produktion).
 {$SITE_ADDRESS} {
 	# Sicherheitsheader (V-03). Kein Einbetten in fremde Rahmen, kein Raten von Dateitypen.
+	# 'self' und nicht 'none': Die Dateivorschau zeigt eine blob:-Adresse im iframe. Die erbt
+	# diese Richtlinie, und mit 'none' blieb sie in Safari (auch iPhone und iPad) leer.
 	# HSTS beginnt mit einem Tag: Ein langer Wert laesst sich nicht zurueckholen. Ueber
 	# reines HTTP (Entwicklung) beachtet der Browser ihn nicht.
 	header {
-		Content-Security-Policy "frame-ancestors 'none'"
+		Content-Security-Policy "frame-ancestors 'self'"
 		# Nur meldend (V-04): Verstoesse stehen in der Browserkonsole, gesperrt wird nichts.
 		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 		X-Content-Type-Options "nosniff"

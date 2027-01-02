@@ -19,9 +19,9 @@ namespace Fortissimo.Demodaten;
 /// Vorführung führt weiterhin zu demselben Termin.
 ///
 /// **Dateien im Objektspeicher räumt dies NICHT auf.** Wer in der Demo etwas hochlädt,
-/// hinterlässt die Datei in MinIO; ihre Verknüpfung ist nach dem Zurücksetzen weg, die
+/// hinterlässt die Datei in der Ablage; ihre Verknüpfung ist nach dem Zurücksetzen weg, die
 /// Datei liegt weiter dort. Das kostet Platz, aber niemanden Daten - und ein Werkzeug, das
-/// dafür MinIO-Zugangsdaten bräuchte, wäre ein zweiter Weg in die Ablage. Wenn es eines
+/// dafür Zugriff auf das Volume bräuchte, wäre ein zweiter Weg in die Ablage. Wenn es eines
 /// Tages stört: den Bucket beim Zurücksetzen leeren, an einer Stelle, mit demselben
 /// Speicher-Dienst, den die Anwendung benutzt.
 public static class Ruecksetzung

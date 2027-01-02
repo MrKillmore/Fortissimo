@@ -40,8 +40,7 @@ public class ApiFabrik : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder b)
     {
-        // Haelt Program.cs davon ab, MinioStorage (und damit eine echte MinIO-Verbindung)
-        // zu registrieren - siehe die IsEnvironment("Test")-Weiche dort.
+        // Haelt Program.cs davon ab, die echte Dateiablage zu registrieren - siehe die IsEnvironment("Test")-Weiche dort.
         b.UseEnvironment("Test");
         b.UseSetting("DATABASE_URL", Verbindung);
         b.UseSetting("JWT_ACCESS_SECRET", "test-access-secret-mindestens-32-zeichen!!");

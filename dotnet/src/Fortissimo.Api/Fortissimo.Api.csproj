@@ -9,7 +9,6 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <!-- Sicherheitspin, siehe Directory.Packages.props -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
-    <PackageReference Include="Minio" />
     <PackageReference Include="Lib.Net.Http.WebPush" />
     <PackageReference Include="Cronos" />
     <PackageReference Include="QuestPDF" />

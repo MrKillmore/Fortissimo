@@ -37,7 +37,6 @@ Images an den dort üblichen Stellen.
 |---|---|---|---|---|
 | BCrypt.Net-Next | 4.2.1 | MIT | 2006-2026 Chris McKee, Ryan D. Emerl, Damien Miller | [Paket](https://www.nuget.org/packages/BCrypt.Net-Next/4.2.1) |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | Copyright © Legion of the Bouncy Castle Inc. 2000-2026 | [Paket](https://www.nuget.org/packages/BouncyCastle.Cryptography/2.7.0) |
-| CommunityToolkit.HighPerformance | 8.4.0 | MIT | (c) .NET Foundation and Contributors. All rights reserved. | [Paket](https://www.nuget.org/packages/CommunityToolkit.HighPerformance/8.4.0) |
 | Cronos | 0.13.0 | MIT | Copyright © 2016–2026 Hangfire OÜ. | [Paket](https://www.nuget.org/packages/Cronos/0.13.0) |
 | Humanizer.Core | 2.14.1 | MIT | Copyright (c) .NET Foundation and Contributors | [Paket](https://www.nuget.org/packages/Humanizer.Core/2.14.1) |
 | Lib.Net.Http.EncryptedContentEncoding | 2.1.1 | MIT | Copyright © 2017 - 2025 Tomasz Pęczek | [Paket](https://www.nuget.org/packages/Lib.Net.Http.EncryptedContentEncoding/2.1.1) |
@@ -94,7 +93,6 @@ Images an den dort üblichen Stellen.
 | Microsoft.JSInterop | 10.0.16 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/Microsoft.JSInterop/10.0.16) |
 | Microsoft.VisualStudio.SolutionPersistence | 1.0.52 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/Microsoft.VisualStudio.SolutionPersistence/1.0.52) |
 | MimeKit | 4.18.2 | MIT | .NET Foundation and Contributors | [Paket](https://www.nuget.org/packages/MimeKit/4.18.2) |
-| Minio | 7.0.0 | Apache-2.0 | Copyright (c) Minio. All rights reserved | [Paket](https://www.nuget.org/packages/Minio/7.0.0) |
 | Mono.TextTemplating | 3.0.0 | MIT | Mikayla Hutchinson | [Paket](https://www.nuget.org/packages/Mono.TextTemplating/3.0.0) |
 | MudBlazor | 9.17.0 | MIT | Copyright 2026 MudBlazor | [Paket](https://www.nuget.org/packages/MudBlazor/9.17.0) |
 | Newtonsoft.Json | 13.0.4 | MIT | Copyright © James Newton-King 2008 | [Paket](https://www.nuget.org/packages/Newtonsoft.Json/13.0.4) |
@@ -108,6 +106,4 @@ Images an den dort üblichen Stellen.
 | System.Composition.Runtime | 9.0.0 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/System.Composition.Runtime/9.0.0) |
 | System.Composition.TypedParts | 9.0.0 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/System.Composition.TypedParts/9.0.0) |
 | System.IdentityModel.Tokens.Jwt | 8.19.2 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/System.IdentityModel.Tokens.Jwt/8.19.2) |
-| System.IO.Hashing | 9.0.4 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/System.IO.Hashing/9.0.4) |
-| System.Reactive | 6.0.1 | MIT | Copyright (c) .NET Foundation and Contributors. | [Paket](https://www.nuget.org/packages/System.Reactive/6.0.1) |
 | System.Security.Cryptography.Pkcs | 10.0.16 | MIT | © Microsoft Corporation. All rights reserved. | [Paket](https://www.nuget.org/packages/System.Security.Cryptography.Pkcs/10.0.16) |

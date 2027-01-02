@@ -80,7 +80,7 @@ else
   # Jeden "change-me"-Platzhalter durch einen eigenen Zufallswert ersetzen.
   # Das Admin-Passwort bleibt kuerzer, es muss einmal von Hand eingetippt werden.
   setze() { sed -i.bak "s|^$1=.*|$1=$2|" .env && rm -f .env.bak; }
-  for schluessel in POSTGRES_PASSWORD MINIO_ROOT_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET; do
+  for schluessel in POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET; do
     setze "$schluessel" "$(openssl rand -hex 32)"
   done
   ADMIN_PASSWORT=$(openssl rand -hex 8)

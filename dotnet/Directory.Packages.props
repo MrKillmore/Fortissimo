@@ -24,7 +24,6 @@
          gepatchte Fassungen verlangen. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
-    <PackageVersion Include="Minio" Version="7.0.0" />
     <PackageVersion Include="Lib.Net.Http.WebPush" Version="3.3.1" />
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />

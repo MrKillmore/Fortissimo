@@ -13,6 +13,23 @@ deshalb normal.
 `tools/release.sh` schlägt die Einträge aus den Commit-Nachrichten vor. Der
 Vorschlag ist ein Entwurf und wird von Hand auf Anwendersprache gebracht.
 
+## 4.3.3 – 2027-01-02
+
+- **Nur für Betreiber:** Fertige Docker-Images machen den Betrieb ohne eigenes Bauen möglich
+- **Nur für Betreiber:** Das Backend läuft nicht mehr mit Administratorrechten. Bei einer bestehenden Installation ist einmalig ein Befehl nötig, den das Programm beim Start nennt
+
+## 4.3.2 – 2027-01-02
+
+- **Nur für Betreiber:** Wer eine Version vor 4.3 einsetzt, aktualisiert zuerst auf 4.3.1, damit die hochgeladenen Dateien übernommen werden
+
+## 4.3.1 – 2027-01-02
+
+- **Dateivorschau in Safari, auf iPhone und iPad.** „Anzeigen“ zeigt PDF-Dateien wieder an, statt ein leeres Fenster zu öffnen
+
+## 4.3.0 – 2027-01-02
+
+- **Neue Dateiablage.** Fortissimo verwaltet hochgeladene Dateien jetzt selbst. Beim ersten Start nach dem Update werden die vorhandenen Dateien übernommen; an der Bedienung ändert sich nichts
+
 ## 4.2.9 – 2027-01-01
 
 - **Übersichtlichere Formulare.** Bei Kunden, Mitgliedern, Terminen und den anderen Eingabeseiten sind die Abschnitte jetzt wie auf der Seite „Optionen“ durch Überschrift und Linie getrennt statt in Kästen gerahmt
